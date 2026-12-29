@@ -44,12 +44,19 @@ function drawFolds(c, thin, skip) {
   ctx.fillStyle = NIGHT; ctx.beginPath(); c.folds.forEach((f, i) => { if (i !== skip) foldLine(c, ...sides(c, f, thin), true); }); ctx.fill();
 }
 
+function lookOut(c, o) { // the sign opens a little, and there is a picture behind it: the same hole a window grows out of later
+  const pr = EYES.pics[c.i], m = minis.get(pr[0]), p = new Path2D(c.disc);
+  if (m) { // the middle of the picture, in a square
+    const [, fx, fy, part] = pr, a = Math.min(m.width, m.height) * part, z = 74 * (1.22 - 0.16 * o); ctx.save(); ctx.beginPath(); ctx.arc(0, 0, 37, 0, TAU); ctx.clip(); ctx.globalAlpha *= smooth(0, 0.55, o); ctx.drawImage(m, fx * m.width - a / 2, fy * m.height - a / 2, a, a, -z / 2, -z / 2, z, z); ctx.restore();
+  }
+  c.cut.forEach((x, i) => { const k = i ? 1 - o : lerp(1, Math.max(1, Math.min(1 + EYES.hole, 34.5 / c.reach)), o); if (k > 0.01) p.addPath(x, { a: k, d: k }); }); ctx.fill(p, 'evenodd');
+}
 function drawHead(c, plain) { // plain: without its sign, there will be a window
-  const k = S.k, s = (c.hs || c.s) * k, x = S.C[0] + c.hx * k, y = S.C[1] + c.hy * k;
+  const k = S.k, o = plain ? 0 : openness(c.i), s = (c.hs || c.s) * k * (1 + EYES.head * o), away = o ? 9 * o * k / Math.hypot(c.hx, c.hy) : 0, x = S.C[0] + c.hx * (k + away), y = S.C[1] + c.hy * (k + away);
   if (y - c.notch * s > S.H + 4) return;
   const cs = Math.cos(c.phi), sn = Math.sin(c.phi), [ox, oy] = c.collar;
   ctx.fillStyle = NIGHT; ctx.beginPath(); ctx.arc(x + (ox * cs - oy * sn) * s, y + (ox * sn + oy * cs) * s, c.notch * s, 0, TAU); ctx.fill();
-  ctx.fillStyle = c.colour; ctx.save(); ctx.translate(x, y); ctx.scale(s, s); if (plain) ctx.fill(c.disc); else ctx.fill(c.face, 'evenodd'); ctx.restore();
+  ctx.fillStyle = c.colour; ctx.save(); ctx.translate(x, y); ctx.scale(s, s); if (plain) ctx.fill(c.disc); else if (o) lookOut(c, o); else ctx.fill(c.face, 'evenodd'); ctx.restore();
 }
 const GAP = 9;
 function drawCloak(c) {

@@ -107,6 +107,10 @@ addEventListener('pointermove', (e) => {
 });
 // A touch that neither moved nor lingered turns the page as well: further, and at the left edge back. A link stays a link.
 const TOUCH = { still: 10, short: 350, back: 0.3 };
+// A mouse that presses and does not drag goes further as well.
+let press = null;
+addEventListener('pointerdown', (e) => { press = e.pointerType === 'mouse' && !e.button && alive() && !zoomed() ? { x: e.screenX, y: e.screenY, t: e.timeStamp } : null; });
+addEventListener('pointerup', (e) => { const p = press; press = null; if (p && e.pointerType === 'mouse' && Math.hypot(e.screenX - p.x, e.screenY - p.y) < 6 && e.timeStamp - p.t < 400 && !(e.target.closest && e.target.closest('a,button'))) step(1); });
 function touched(e) {
   const f = finger; if (e.type !== 'pointerup' || f.off || f.way || f.turns || Math.hypot(e.screenX - f.x, e.screenY - f.y) > TOUCH.still || e.timeStamp - f.t > TOUCH.short || e.target.closest && e.target.closest('a,button')) return;
   step(at && e.clientX < root.clientWidth * TOUCH.back ? -1 : 1);
@@ -158,7 +162,7 @@ function hear(m) {
 function cook(F, out) {
   const page = typeof document !== 'undefined', kept = new Map(), load = page ? async (u) => { const i = new Image(); i.src = u; await i.decode(); return i; } : async (u) => (await fetch(u)).blob();
   const raw = (pic) => { if (!kept.has(pic)) { const p = load(F.pics[pic]); kept.set(pic, p); p.catch(() => kept.delete(pic)); } return kept.get(pic); };
-  const small = async (set) => { for (const k in set) { try { const bitmap = await createImageBitmap(await load(set[k])); out({ k: 'pic', mini: k, bitmap }, [bitmap]); } catch {} } };
+  const early = ['lic-bruna', 'art', 'karta-mira', 'karta-ruiny', 'map'], small = async (set) => { for (const k of Object.keys(set).sort((a, b) => early.includes(b) - early.includes(a))) { try { const bitmap = await createImageBitmap(await load(set[k])); out({ k: 'pic', mini: k, bitmap }, [bitmap]); } catch {} } };
   const all = async () => { await small(F.tiny); try { await small(typeof F.minis === 'string' ? await (await fetch(F.minis)).json() : F.minis); } catch {} if (!F.save) for (const k in F.pics) { try { await raw(k); } catch {} } };
   const want = async (m) => {
     const [w, h] = F.sizes[m.pic], [fx, fy, fw, fh] = m.from || [0, 0, 1, 1], k = Math.min(1, m.w / (fw * w)), W = Math.round(fw * w * k), H = Math.round(fh * h * k), rest = (ms) => new Promise((r) => setTimeout(r, ms)); // to the very points it will take

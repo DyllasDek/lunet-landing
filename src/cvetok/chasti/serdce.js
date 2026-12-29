@@ -19,8 +19,8 @@ function plan() { // when the next frame is due
   if (left < 1.2) relay.port2.postMessage(id); else frame = setTimeout(due, left, id);
 }
 let ended = false;
-function see(bump = 0) { // the picture of this moment
-  now = stand(walk.leg, walk.t, bump); arrange(walk.from, walk.t);
+function see() { // the picture of this moment
+  now = stand(walk.leg, walk.t); arrange(walk.from, walk.t);
   const on = walk.to === S.end && (!walk.plan || walk.t > 0.36); if (on !== ended) { ended = on; post({ k: 'finale', on }); } // the words of the page come when there is room for them
 }
 function settle() { // put the cloth exactly where it belongs
@@ -36,9 +36,8 @@ function spinStill(from, w, secs) { // let the cloth live through a steady turn 
 function tick(ms) {
   const t0 = performance.now();
   const dt = clamp(last ? (ms - last) / 1000 : (env.own ? P : 1000 / 60) / 1000, 1 / 500, 1 / 18), before = now;
-  last = ms; frameDt = dt; const moving = stride(dt);
-  if (invite.t >= 0) { invite.t += dt; if (!invite.live) invite.bump *= Math.exp(-dt / 0.18); else invite.bump = nudge(invite.t); if (invite.t > 2.6 || invite.bump < 1e-4 && invite.t > 0.3) { invite.t = -1; invite.bump = 0; } }
-  see(invite.bump / 1.13);
+  last = ms; frameDt = dt; const moving = stride(dt) || peep(dt), looking = blink(dt);
+  see();
   if (hold && before.zone === now.zone && now.free > 0.05) wheel.turn[now.zone] = (before.turn + wheel.turn[now.zone] * before.free - now.turn) / now.free; // in the hand only the hand turns it
   if (before.zone !== now.zone) { wheel.speed = 0; wheel.home = now.zone === 1; }
   if (now.q > 0) { if (hold) { hold = null; post({ k: 'free' }); } if (hover) hover.want = 0; }
@@ -61,10 +60,10 @@ function tick(ms) {
     if (calm) guest.g = guest.want; else for (let s = 1; s <= n; s++) substep(guest, s / n, h, 0);
   } else guest.live = false;
   lastTurn = turn;
-  const alive = pass(dt); tellPlay(); const busy = moving || alive || clockNow() < melting || (guest.live && guest.g !== guest.want) || !!hold || wheel.speed !== 0 || wheel.home || breath.on || invite.t >= 0 || (hover && (hover.fresh > 0 || hover.want === 0)) || pace > 0.6;
+  const alive = pass(dt); tellPlay(); const busy = moving || alive || clockNow() < melting || (guest.live && guest.g !== guest.want) || !!hold || wheel.speed !== 0 || wheel.home || breath.on || looking || (hover && (hover.fresh > 0 || hover.want === 0)) || pace > 0.6;
   restless = away > 2;
   if (!busy && away < 0.12) settle();
-  if (calm) calmPose(); show(ms, t0); bury(!walk.plan || env.strips); tell(); if (count % 6 === 0) tend();
+  if (calm) calmPose(); show(ms, t0); bury((!walk.plan || env.strips) && peek.t < 0); tell(); if (count % 6 === 0) tend();
   if (busy) plan();
   else { going = false; last = next = 0; if (meter) meter.rest(); post({ k: 'go', on: false }); if (!idleSince) idleSince = clockNow(); rest(); }
 }
@@ -73,12 +72,13 @@ function stop() { going = false; ticket++; last = next = 0; if (env.own) clearTi
 function start() { if (going || hidden) return; going = true; beats = Math.min(beats, 3); clearTimeout(timer); post({ k: 'go', on: true }); plan(); }
 function wake() { idleSince = 0; start(); }
 function rest() { // between breaths nothing is drawn at all
-  tend(true); if (!gauged) setTimeout(() => { if (!going) gauge(); }, 300); clearTimeout(timer); if (calm || hidden || now.q > 0.55 || !breathing) return;
-  const idle = clockNow() - idleSince, call = invite.live && invite.count < 4 && !walk.to && !walk.plan;
+  tend(true); if (!gauged) setTimeout(() => { if (!going) gauge(); }, 300); clearTimeout(timer); if (calm || hidden || !breathing) return;
+  if (now.q > 0.55) { const wait = waitPeek(); if (wait) timer = setTimeout(() => { lookFurther(); start(); }, wait); return; }
+  const idle = clockNow() - idleSince, call = eyes.count < EYES.times && !walk.to && !walk.plan;
   timer = setTimeout(() => {
-    if (call) { invite.t = 0; invite.count++; } else { breath.on = true; breath.t = 0; breath.dir = -breath.dir; }
+    if (call && !seesAll()) return rest(); if (call) { eyes.t = 0; eyes.power = 1; eyes.count++; } else { breath.on = true; breath.t = 0; breath.dir = -breath.dir; }
     start();
-  }, call ? (invite.count ? 4200 : 1800) : idle > 120000 ? 12000 : idle > 40000 ? 6000 : 2200);
+  }, call ? (eyes.count ? EYES.again : EYES.first) : idle > 120000 ? 12000 : idle > 40000 ? 6000 : 2200);
 }
 // Without motion the invitation is a held moment: the flower is caught in the middle of a turn, hems still behind.
 function calmPose() {
@@ -143,7 +143,7 @@ function gauge(limit = 6) {
 }
 // Single moments, for looking and for measuring
 const probe = {
-  freeze() { frozen = true; breathing = false; invite.live = false; invite.t = -1; invite.bump = 0; breath.on = false; hover = null; wheel.speed = 0; wheel.home = false; clearTimeout(timer); if (going) { stop(); post({ k: 'go', on: false }); } },
+  freeze() { frozen = true; breathing = false; invite.live = false; eyes.t = peek.t = -1; breath.on = false; hover = null; wheel.speed = 0; wheel.home = false; clearTimeout(timer); if (going) { stop(); post({ k: 'go', on: false }); } },
   still(n, turn = 0, sec) { probe.freeze(); wheel.turn = [turn, 0]; put_(n); probe.at(turn, sec); },
   way(a, b, t, sec, from = a) { probe.freeze(); wheel.turn = [0, 0]; put_(from); walk.leg = legOf(Math.min(a, b), Math.max(a, b)); walk.from = from; walk.to = from === a ? b : a; walk.t = t; walk.plan = { left: 1 }; probe.at(0, sec); walk.plan = null; }, // a moment of a passage
   at(turn, sec) { see(); setTime(sec); lastTurn = now.turn + turn * now.free; settle(); if (now.end > 0) { poseGuest(guest.T1); guest.T0.set(guest.T1); guest.X.set(guest.T1); guest.V.fill(0); } tend(true); show(clockNow(), performance.now()); },
@@ -152,6 +152,8 @@ const probe = {
   gauge(limit) { gauged = false; gauge(limit); return [+dear.toFixed(1), dense]; },
   dear() { return [gauged, +dear.toFixed(1), dense, S.dpr]; },
   cost(n = 10) { const t = performance.now(); for (let i = 0; i < n; i++) { draw(); ctx.getImageData(0, 0, 1, 1); } return +((performance.now() - t) / n).toFixed(1); }, // with the graphics card waited for
+  further() { lookFurther(); start(); },
+  eyes(t) { probe.freeze(); wheel.turn = [0, 0]; put_(0); see(); lastTurn = now.turn; settle(); eyes.t = t; eyes.power = 1; show(clockNow(), performance.now()); eyes.t = -1; },
   wake() { frozen = false; wake(); },
   guest(g) { guest.g = guest.want = g; },
   stock() { return [...shelf.keys()].length + '/' + asked.size; },

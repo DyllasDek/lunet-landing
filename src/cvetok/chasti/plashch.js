@@ -82,7 +82,7 @@ function headOf(d) { // the head and the sign cut in it, around their own centre
         else if (k === 'Q') out.push([p, [p[0] + (q[0][0] - p[0]) * 2 / 3, p[1] + (q[0][1] - p[1]) * 2 / 3], [e[0] + (q[0][0] - e[0]) * 2 / 3, e[1] + (q[0][1] - e[1]) * 2 / 3], e]); else if (k === 'C') out.push([p, ...q]); p = e; }
     } return out;
   });
-  return { face: new Path2D(d), disc: new Path2D(paths[0]), r: Math.hypot(...lines[0][0][0]), sign: lines[1] };
+  return { face: new Path2D(d), disc: new Path2D(paths[0]), cut: paths.slice(1).map((x) => new Path2D(x)), reach: Math.max(...lines[1].flat().map((p) => Math.hypot(...p))), r: Math.hypot(...lines[0][0][0]), sign: lines[1] };
 }
 
 function makeCloak(src, i) {

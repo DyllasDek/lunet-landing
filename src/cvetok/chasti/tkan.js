@@ -127,10 +127,19 @@ function roll(dt, zone) {
 }
 
 // ─── invitation ────────────────────────────────────────────────────────────
-// Until the visitor has turned or scrolled anything, the flower now and then does a small part of what scrolling does, and goes back.
-const invite = { live: true, t: -1, wait: 0, bump: 0, count: 0 };
-const nudge = (t) => 0.3 * smooth(0, 0.75, t) * (1 - smooth(0.95, 2.5, t));
-function accept() { if (invite.live) { invite.live = false; if (invite.t < 0) invite.bump = 0; } }
+// Nothing on the page says «press here»: what lies further looks out by itself. While the flower rests, the signs open one after another like eyes,
+// and behind each there is what will be shown through it. At the other stops the passage further begins of itself, goes a little way and comes back.
+const invite = { live: true }; // until the visitor has turned or scrolled anything
+function accept() { invite.live = false; }
+const EYES = { first: 600, again: 3400, times: 6, each: 0.4, rise: 0.45, stay: 0.85, fall: 0.6, head: 0.3, hole: 0.24, // ms of rest before; seconds of one eye; how much the head and the hole grow
+  pics: [['map', 0.5, 0.6, 0.56], ['lic-bruna', 0.5, 0.46, 0.9], ['art', 0.5, 0.42, 0.92], ['karta-mira', 0.45, 0.46, 0.84], ['karta-ruiny', 0.5, 0.46, 0.92]] }; // which picture, where its middle is and how much of it
+const seesAll = () => EYES.pics.every(([p]) => minis.has(p) && minis.get(p).width > 120);
+const eyes = { t: -1, power: 1, count: 0 };
+function openness(i) { if (eyes.t < 0) return 0; const t = eyes.t - EYES.each * ((i + 4) % 5), { rise, stay, fall } = EYES; return t <= 0 ? 0 : eyes.power * smooth(0, rise, t) * (1 - smooth(rise + stay, rise + stay + fall, t)); } // the ring is the first, as on the way
+function blink(dt) { // returns whether they are open
+  if (eyes.t < 0) return false; eyes.t += dt; const shut = !!hold || walk.to > 0 || !!walk.plan; eyes.power = clamp(eyes.power + (shut ? -dt / 0.28 : dt / 0.28), 0, 1);
+  if (!eyes.power || eyes.t > EYES.each * 4 + EYES.rise + EYES.stay + EYES.fall) eyes.t = -1; return true;
+}
 
 // ─── the hand between its news ─────────────────────────────────────────────
 // The page hears of the hand 60 to 120 times a second and unevenly, the picture moves 120 times and evenly.
@@ -205,7 +214,7 @@ function moveHand(e) {
 }
 function letGo(e) {
   if (!hold || e.id !== hold.id) return;
-  const h = hold, z = now.zone; hold = null; wake();
+  const h = hold, z = now.zone; hold = null; eyes.count = Math.min(eyes.count, 1); wake();
   if (e.k === 'cancel') { if (h.was) throwOff(h.was, z); else wheel.home = h.home || z === 1; return; } // the finger went scrolling
   const [t0, a0] = h.trail[0], [t1, a1] = h.trail[h.trail.length - 1];
   const v = calm || e.t - t1 > 70 || t1 - t0 < 4 ? 0 : (a1 - a0) / Math.max(t1 - t0, 12) * 1000 / Math.max(now.free, 0.3);

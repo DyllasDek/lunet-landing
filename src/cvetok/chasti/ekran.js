@@ -32,11 +32,11 @@ const legOf = (a, b) => { const A = S.stops[a], B = S.stops[b]; return { a, b, t
 const SEEN = [[0, 0, 1.35], [0.32, 0.41, 1], [0.86, 0.83, 0.9], [1, 1, 1.35]];
 const unhurried = (x) => { if (x <= 0) return 0; if (x >= 1) return 1; let i = 0; while (x > SEEN[i + 1][0]) i++; const [a, p, u] = SEEN[i], [b, q, v] = SEEN[i + 1], h = b - a, t = (x - a) / h, t2 = t * t, t3 = t2 * t; return (2 * t3 - 3 * t2 + 1) * p + (t3 - 2 * t2 + t) * h * u + (3 * t2 - 2 * t3) * q + (t3 - t2) * h * v; };
 const turnAt = (leg, t) => S.stops[leg.a].act >= 0 && S.stops[leg.a].act === S.stops[leg.b].act ? leg.ta : lerp(leg.ta, leg.tb, lean(ramp(...leg.beat.turn, t)));
-function stand(leg, t, bump = 0) {
-  const A = S.stops[leg.a], B = S.stops[leg.b], same = A.act >= 0 && A.act === B.act, z = leg.beat, turn = turnAt(leg, t + bump);
-  let act = -1, i = 0, q = 0, moon = A.moon, end = 0; const first = leg.a ? 1 : lean(ramp(...z.turn, t + bump)); // the table is looked at as a whole
+function stand(leg, t) {
+  const A = S.stops[leg.a], B = S.stops[leg.b], same = A.act >= 0 && A.act === B.act, z = leg.beat, turn = turnAt(leg, t);
+  let act = -1, i = 0, q = 0, moon = A.moon, end = 0; const first = leg.a ? 1 : lean(ramp(...z.turn, t)); // the table is looked at as a whole
   if (same) { act = A.act; i = A.i; q = 1; } else {
-    if (A.act >= 0 && t < z.shut[1]) { act = A.act; i = A.i; q = unhurried(1 - ramp(...z.shut, t)); } else if (B.act >= 0 && t + bump > z.open[0]) { act = B.act; i = B.i; q = unhurried(ramp(...z.open, t + bump)); }
+    if (A.act >= 0 && t < z.shut[1]) { act = A.act; i = A.i; q = unhurried(1 - ramp(...z.shut, t)); } else if (B.act >= 0 && t > z.open[0]) { act = B.act; i = B.i; q = unhurried(ramp(...z.open, t)); }
     moon = lerp(A.moon, B.moon, smooth(...z.moon, t)); if (z.end) { const e = smooth(...z.end, t); moon = lerp(moon, 1, e); end = e * (1 - smooth(0.02, 0.5, q)); }
   }
   const who = act < 0 ? -1 : S.acts[act].who, aim = act < 0 ? null : S.acts[act].pleat ? S.acts[act] : S.acts[act].list[i].aim, near = leg.a ? S.whole : S.near;
@@ -46,7 +46,7 @@ function stand(leg, t, bump = 0) {
     const g = turn + who * STEP + S.last.shift[who] * end, cs = Math.cos(g), sn = Math.sin(g), dx = L.x - L.s * cloaks[who].headUp[0] * wider, dy = L.y - L.s * cloaks[who].headUp[1] * wider;
     hub.x = dx * cs - dy * sn; hub.y = dx * sn + dy * cs; hub.s = L.s;
   }
-  const p = leg.a ? 1 + t : (t + bump) * 1.13;
+  const p = leg.a ? 1 + t : t * 1.13;
   return { p, act, who, q, L, hub, i, j: -1, st: 0, g: 0, turn, moon, end, zone: 0, free: leg.a ? 0 : 1 - smooth(0, 0.6, p), covered: !!L && (a.pleat ? q > 0.74 : cloaks[who].r * L.s * S.k > aim.far * 1.02) };
 }
 
