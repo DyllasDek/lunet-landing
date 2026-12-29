@@ -101,7 +101,13 @@ addEventListener('pointermove', (e) => {
   }
   const d = y < 0 ? 1 : -1; if (!step(d)) return; finger.way = d; finger.end = e.screenY; if (held === e.pointerId) { drop(); send({ k: 'cancel', id: e.pointerId, t: e.timeStamp }); }
 });
-for (const name of ['pointerup', 'pointercancel']) addEventListener(name, (e) => { if (finger && (finger.id === e.pointerId || finger.off)) { if (finger.way) { quiet = e.timeStamp; } finger = null; settleScroll(); } });
+// A touch that neither moved nor lingered turns the page as well: further, and at the left edge back. A link stays a link.
+const TOUCH = { still: 10, short: 350, back: 0.3 };
+function touched(e) {
+  const f = finger; if (e.type !== 'pointerup' || f.off || f.way || f.turns || Math.hypot(e.screenX - f.x, e.screenY - f.y) > TOUCH.still || e.timeStamp - f.t > TOUCH.short || e.target.closest && e.target.closest('a,button')) return;
+  step(at && e.clientX < root.clientWidth * TOUCH.back ? -1 : 1);
+}
+for (const name of ['pointerup', 'pointercancel']) addEventListener(name, (e) => { if (finger && (finger.id === e.pointerId || finger.off)) { touched(e); if (finger.way) { quiet = e.timeStamp; } finger = null; settleScroll(); } });
 let quiet = -1e9; addEventListener('click', (e) => { if (e.timeStamp - quiet < 80 && e.detail) { e.preventDefault(); e.stopPropagation(); } }, true); // a swipe that began on a link is not a press
 table.addEventListener('pointerdown', (e) => {
   if (!send || e.button || held !== null || goes || !grab.can || far(e) > 360) return;
