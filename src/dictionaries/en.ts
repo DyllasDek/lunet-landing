@@ -12,8 +12,6 @@ export type Dictionary = {
     /** Words drawn inside the fight and the vote, as the product says them. */
     scene: { hero: string; foe: string; blade: string; hit: string; d: string; options: string[]; mine: string; decided: string };
     end: { big: string; button: string; small: string; login: string };
-    /** The sign that there is more: words on the first screen, for a mouse and for a finger, and the name of the round arrow later. */
-    more: { scroll: string; tap: string; next: string };
     /** Link to the other language, written in that language. */
     language: string;
   };
@@ -131,7 +129,6 @@ const en: Dictionary = {
       small: "The beta is closed for now. Invites are given out in our Telegram channel, in Russian.",
       login: "I have an invite",
     },
-    more: { scroll: "Scroll to open", tap: "Tap to open", next: "Next" },
     language: "Русский",
   },
 };
