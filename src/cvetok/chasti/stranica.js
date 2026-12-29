@@ -43,7 +43,7 @@ for (const [name, on] of [['pointerenter', true], ['pointerleave', false], ['foc
 // The page is a row of stops, a window's height each. One gesture is one step, however strong it is: while the passage goes, gestures the same way are not counted
 // and not kept for later, and the next one is heard a moment after the page has come to rest. A gesture back in the middle turns the passage round.
 // The browser's own scroll only follows, when all is still (a scroll under a finger confuses the finger): it keeps the place for a reload, for the bar at the side and for those who listen to the page.
-const PAUSE = 180; let at = 0, was = 0, way = 0, goes = false, after = 0, wished = null, mine = -1, idle = 0, finger = null;
+const PAUSE = 260; let at = 0, was = 0, way = 0, goes = false, after = 0, wished = null, mine = -1, idle = 0, finger = null;
 const settleScroll = () => { if (!S || goes || finger) return; mine = Math.round(at * S.H); if (Math.abs(window.scrollY - mine) > 1) window.scrollTo(0, mine); };
 function leave(n) { was = at; way = Math.sign(n - at); at = n; goes = true; root.classList.toggle('dalshe', at > 0); send({ k: 'go', n }); beat(); }
 function step(d) { // returns whether it was heard
