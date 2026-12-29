@@ -59,9 +59,9 @@ function drawHead(c, plain) { // plain: without its sign, there will be a window
   ctx.fillStyle = c.colour; ctx.save(); ctx.translate(x, y); ctx.scale(s, s); if (plain) ctx.fill(c.disc); else if (o) lookOut(c, o); else ctx.fill(c.face, 'evenodd'); ctx.restore();
 }
 const GAP = 9;
-function drawCloak(c) {
+function drawCloak(c, bare) { // bare: without the night round it
   traceOutline(c);
-  ctx.strokeStyle = NIGHT; ctx.lineWidth = 2 * S.k * (c.q > 0 && S.acts[now.act].pleat ? lerp(GAP, 13 * Math.sqrt(c.s), smooth(0, 0.15, c.q)) : GAP * c.s); ctx.lineJoin = 'round'; ctx.stroke();
+  if (!bare) { ctx.strokeStyle = NIGHT; ctx.lineWidth = 2 * S.k * (c.q > 0 && S.acts[now.act].pleat ? lerp(GAP, 13 * Math.sqrt(c.s), smooth(0, 0.15, c.q)) : GAP * c.s); ctx.lineJoin = 'round'; ctx.stroke(); }
   ctx.fillStyle = c.colour; ctx.fill();
 }
 const BITE = [30.392, -25.5005, 68.218], FULL = 83.2;
