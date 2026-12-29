@@ -76,12 +76,12 @@ const THINGS = {
   same: { // a computer and a phone, one picture and one wave through both
     beats: [{ len: 1.7 }],
     lay(text) { const a = twoScreens(text, 0.205); a.look = 0.5; a.prints = { d0: a.desk('desk0'), p0: a.tel('tel0'), d1: a.desk('desk1'), p1: a.tel('tel1') }; return a; },
-    draw(a) { const st = ev(a), P = a.prints, two = (d, p) => { put(d, a.b1.x, a.b1.y); put(p, a.b2.x, a.b2.y); }; if (st < 1) two(P.d0, P.p0); if (st > 0) { ctx.save(); sea(smooth(0.18, 1, st)); ctx.clip(); two(P.d1, P.p1); ctx.restore(); } },
+    draw(a) { const st = ev(a), P = a.prints, two = (d, p) => { if (lone !== 2) put(d, a.b1.x, a.b1.y); if (lone !== 1) put(p, a.b2.x, a.b2.y); }; if (st < 1) two(P.d0, P.p0); if (st > 0) { ctx.save(); sea(smooth(0.18, 1, st)); ctx.clip(); two(P.d1, P.p1); ctx.restore(); } },
   },
   letter: { // nothing changes on the computer, and on the phone there is a letter
     beats: [{ len: 2.4 }],
     lay(text) { const a = twoScreens(text, 0.3); a.look = 0.5; a.prints = { d1: a.desk('desk1'), p1: a.tel('tel1'), p2: a.tel('tel2') }; return a; },
-    draw(a) { const st = ev(a), P = a.prints; put(P.d1, a.b1.x, a.b1.y); const y = a.b2.y - Math.max(0, P.p2.h * 0.82 - a.b2.h) * smooth(0.62, 1, st); clipTo(a.b2.x, a.b2.y, a.b2.w, a.b2.h); turned(a.b2, smooth(0.16, 0.6, st), () => put(P.p1, a.b2.x, y), () => put(P.p2, a.b2.x, y)); ctx.restore(); }, // a short window goes down to the words «only you»
+    draw(a) { const st = ev(a), P = a.prints; if (lone !== 2) put(P.d1, a.b1.x, a.b1.y); if (lone === 1) return; const y = a.b2.y - Math.max(0, P.p2.h * 0.82 - a.b2.h) * smooth(0.62, 1, st); clipTo(a.b2.x, a.b2.y, a.b2.w, a.b2.h); turned(a.b2, smooth(0.16, 0.6, st), () => put(P.p1, a.b2.x, y), () => put(P.p2, a.b2.x, y)); ctx.restore(); }, // a short window goes down to the words «only you»
   },
   chat: { // both windows are one again: heroes talk between the games, line after line comes from below
     beats: [{ len: 3.7 }],
@@ -98,7 +98,7 @@ const THINGS = {
     },
   },
   fight: { // the two of them stand in front, the dice roll, the blow lands, the hits go down
-    beats: [{ len: FIGHT_LEN }],
+    beats: [{ len: FIGHT_LEN, easy: 1 }],
     lay(text) {
       const { m, W, H, cap, low } = columns(), a = { near: 1, full: true }, BW = 1060, BH = 512.5; // the scene in its own points; the two and what is beside them take 330–730 across and 55–440 down
       if (S.tall) { a.t = lowWords(text, { lines: 3 }); const s = Math.max(W / BW, Math.min((a.t.y - m * 0.3) / 446, W / 360)); a.s = s; a.o = [W / 2 - 547 * s, 0]; const gap = a.t.y - BH * s - m * 0.4; if (gap > 0) { a.t.y -= gap * 0.6; a.t.lowY -= gap * 0.6; } }

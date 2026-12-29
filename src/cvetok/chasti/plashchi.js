@@ -82,7 +82,7 @@ function drawAct(a, c, q) {
   if (!hole.open) { say(I, g ? 1 - ramp(0, 0.5, g) : ramp(I.from === 'left' || I.from === 'right' ? 0.6 : 0.36, 1, m)); if (g) say(J, ramp(J.from === 'right' || J.from === 'left' ? 0.66 : 0.4, 1, g)); }
   const light = hole.light === undefined ? smooth(0, 0.34, m) : hole.light, at_ = (L) => went(L), show = (n) => THINGS[a.list[n].name].draw(a.list[n], at_(a.list[n]), c);
   const content = () => { if (hole.show < 0) return; show(hole.show); if (hole.next >= 0) { ctx.save(); sea(hole.over); ctx.clip(); if (a.sign === 'flame') { ctx.fillStyle = NIGHT; ctx.fillRect(0, -60, S.W + 2, canvas.height / S.dpr + 120); } show(hole.next); ctx.restore(); } };
-  if (hole.open) { ctx.fillStyle = NIGHT; ctx.fillRect(0, -60, S.W + 2, canvas.height / S.dpr + 120); content(); } else pane(hole.loops, content, m > 0.4 ? cloth : null, light);
+  if (hole.open) { ctx.fillStyle = NIGHT; ctx.fillRect(0, -60, S.W + 2, canvas.height / S.dpr + 120); content(); } else if (S.tall && hole.loops.length > 1) { for (lone = 1; lone < 3; lone++) pane([hole.loops[lone - 1]], content, m > 0.4 ? cloth : null, light); lone = 0; seam(hole.loops, cloth); } else pane(hole.loops, content, m > 0.4 ? cloth : null, light);
   const more = (L, on) => { if (L && on > 0 && THINGS[L.name].more) THINGS[L.name].more(L, at_(L), on, cloth, a); };
   more(I, g ? 1 - ramp(...(hole.into ? [0.5, 0.88] : [0, 0.34]), g) : opened);
   if (hole.into) bud(a, J.b, ramp(-0.04, 0.96, g), () => show(j), cloth);

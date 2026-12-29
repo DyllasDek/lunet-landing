@@ -1,8 +1,8 @@
 // ─── a blow ────────────────────────────────────────────────────────────────
 // The fight of the product by its own numbers (strikes/numbers.ts, strikes/stage.ts, fight/times.ts): the die of the attack, the die of the damage, the
 // number goes to the one who strikes, he steps up, swings, the blade touches after 52 ms, the picture is cut, the hits go down. Lengths are its points: a square in front is 104 wide.
-// The dice go 1.6 times quicker, as the product itself hurries blows that follow one another; the blow keeps its own time.
-const BLOW = { wait: 0.3, hurry: 1.6, toss: 900, reveal: 1490, shown: 2290, next: 2840, start2: 2990, toss2: 3782, reveal2: 4195, shown2: 4915, fly: 5265, land: 5765 };
+// The dice go a little quicker than in the product; the blow keeps its own time.
+const BLOW = { wait: 0.3, hurry: 1.15, toss: 900, reveal: 1490, shown: 2290, next: 2840, start2: 2990, toss2: 3782, reveal2: 4195, shown2: 4915, fly: 5265, land: 5765 };
 const HIT0 = BLOW.wait + (BLOW.land - 40) / 1000 / BLOW.hurry, FIGHT_LEN = HIT0 + 1.15;
 const WHO = [510, 388], FOE = [510, 117], FRONT = 104, DICE_AT = [510, 256];
 const SWORD = [['M36 3 25 24 24 168H48L47 24Z', '#141920'], ['M36 7 27.5 25 26.5 168H36Z', '#f1f4f7'], ['M36 7 44.5 25 45.5 168H36Z', '#94a1b1'], ['M36 34 33 44 33 150H36Z', '#c4ccd6'], ['M36 34 39 44 39 150H36Z', '#6f7d8e'], ['M6 166c8 5 16 4 30 4s22 1 30-4l2 9c-8 6-18 7-32 7S12 181 4 175Z', '#141920'], ['M8 169c8 4 16 4 28 4v7c-13 0-22-1-30-5Z', '#d9ab5c'], ['M64 169c-8 4-16 4-28 4v7c13 0 22-1 30-5Z', '#8a6229'], ['M30 180h12l-1.5 46h-9Z', '#141920'], ['M31.5 181H36v44h-3.3Z', '#7b5238'], ['M36 181h4.5l-1.2 44H36Z', '#4e3222'], ['M36 224a10 10 0 1 0 .01 0Z', '#141920'], ['M36 226a8 8 0 0 0 0 16Z', '#d9ab5c'], ['M36 226a8 8 0 0 1 0 16Z', '#8a6229']];

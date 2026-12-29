@@ -2,6 +2,7 @@
 // The passages move only the cloth: it turns, opens, closes, goes from one thing to the next. What happens on a screen has its own time: it begins
 // when the page has come to its stop, goes at its own pace to the end and stays so.
 // A beat: how long it lasts in seconds, and from which place of its thing it begins. Where a thing goes by before the eyes (the wall, the plan), way says how long.
+const HUSH = 0.45, EASY = 1.6; // seconds given to look round before anything happens; how many times slower everything goes than it was first written
 const beatsOf = (L) => L.beats || (L.beats = (THINGS[L.name].beats || []).map((b) => ({ from: 0, ...b, t: 0, on: false })));
 const visible = (L) => now.act === L.act && now.q > 0.42 && (now.i === L.i || now.g > 0 && now.j === L.i);
 const went = (L) => THINGS[L.name].way ? L.gone || 0 : 0.5;
@@ -10,12 +11,13 @@ function pass(dt) { // returns whether anything still goes on
   let going = false; const stands = !walk.plan || walk.plan.left < 0.08;
   for (const L of S.things) {
     const seen = visible(L), here = seen && now.i === L.i && !now.g || walk.to === L.n + 1 && seen, way = THINGS[L.name].way;
-    if (way) { const was = L.gone || 0; L.gone = !seen ? 0 : calm ? 1 : here && stands || was > 0 ? Math.min(1, was + dt / way) : 0; if (L.gone !== was) going = true; if (L.i === now.i && L.act === now.act) now.st = L.gone; }
+    if (way) { const was = L.gone || 0; L.gone = !seen ? 0 : calm ? 1 : here && stands || was > 0 ? Math.min(1, was + dt / way / EASY) : 0; if (L.gone !== was) going = true; if (L.i === now.i && L.act === now.act) now.st = L.gone; }
     for (const b of beatsOf(L)) {
-      if (!seen) { b.on = !!b.kept && place_() > L.n + 1; b.t = b.on ? b.len : 0; continue; } // seen anew, it begins anew; what is kept is whole when one comes back to it from below
+      if (!seen) { b.on = !!b.kept && place_() > L.n + 1; b.t = b.on ? b.len : 0; b.hush = 0; continue; } // seen anew, it begins anew; what is kept is whole when one comes back to it from below
       if (calm) { b.t = here ? b.len : 0; continue; }
       if (!b.on && here && (stands || b.early !== undefined && now.g > b.early) && went(L) >= b.from) b.on = true;
-      const was = b.t; if (b.on) b.t = Math.min(b.len, b.t + dt * (b.kept && walk.plan && walk.from === L.n + 1 ? 6 : 1)); if (b.t !== was || b.on && b.t < b.len) going = true; // the cloak closes over it whole
+      if (b.on && !b.t && b.early === undefined && !way && (b.hush = (b.hush || 0) + dt) < HUSH) { going = true; continue; }
+      const was = b.t; if (b.on) b.t = Math.min(b.len, b.t + dt / (b.easy || EASY) * (b.kept && walk.plan && walk.from === L.n + 1 ? 6 : 1)); if (b.t !== was || b.on && b.t < b.len) going = true; // the cloak closes over it whole
     }
   }
   return going;

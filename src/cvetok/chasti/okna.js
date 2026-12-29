@@ -61,5 +61,10 @@ function waveLoops(s, b1, b2, w, from, apart) {
   const top1 = pair([s[0], t[0]], CW(11, 1)(R1)), low1 = pair([l[1], s[3]], CW(6, 10)(R1)), top2 = pair([t[1]], CW(14, 1)(R2)), low2 = pair([l[0]], CW(2, 9)(R2));
   if (e <= 0) return [between(loopOf(top1, top2.map((x) => ({ ...x, first: false })), low2, low1.map((x) => ({ ...x, first: false }))), w, from)];
   const A = t[0][3], B = l[0][3]; // the two lips of the cut
-  return [between(loopOf(top1, pair([straight(A, B)], CW(2, 5)(R1)), low1), w, from), between(loopOf(top2, low2, pair([straight(B, A)], CW(10, 13)(R2))), w, from)];
+  const two = [between(loopOf(top1, pair([straight(A, B)], CW(2, 5)(R1)), low1), w, from), between(loopOf(top2, low2, pair([straight(B, A)], CW(10, 13)(R2))), w, from)]; two.apart = e; return two;
+}
+// On a phone the second window lies over the first: a strip of the cloth goes round it, or the two pictures run into one.
+let lone = 0; // 1 or 2 while only that one of two windows is being painted, so neither picture looks out of the other's window
+function seam(loops, cloth) {
+  if (loops.length < 2 || !S.tall) return; ctx.save(); trace([loops[1]]); ctx.rect(-S.W, -S.H, 3 * S.W, 3 * S.H); ctx.clip('evenodd'); trace([loops[1]]); ctx.strokeStyle = cloth; ctx.lineWidth = S.m * 0.62 * smooth(0, 1, loops.apart); ctx.lineJoin = 'round'; ctx.stroke(); ctx.restore();
 }

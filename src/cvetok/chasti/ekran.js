@@ -24,16 +24,19 @@ function measure({ W, H, seen, ratio }) {
 
 // Where everything stands at a moment t (0…1) of the passage from the stop a to the stop b, a < b. Pure: the way back is the same way backwards.
 const RHYTHM = { // when it happens: the one closes, the wheel turns, the moon grows, the next one opens, the end comes
-  first: { open: [0.25, 1], turn: [0, 0.6], moon: [0, 1] }, next: { shut: [0, 0.5], open: [0.5, 1], turn: [0.265, 0.735], moon: [0.265, 0.676] },
+  first: { open: [0.25, 1], turn: [0, 0.6], moon: [0, 1] }, next: { shut: [0, 0.43], open: [0.57, 1], turn: [0.2, 0.8], moon: [0.24, 0.74] }, // between the two the flower is seen whole, and turns
   last: { shut: [0, 0.46], turn: [0.2, 0.6], moon: [0.2, 0.6], end: [0.36, 1] }, over: { turn: [0, 0.6], moon: [0, 0.6], end: [0.1, 1] },
 };
 const legOf = (a, b) => { const A = S.stops[a], B = S.stops[b]; return { a, b, ta: A.turn, tb: b - a > 1 ? A.turn + wrap(B.turn - A.turn) : B.turn, beat: a === 0 ? (b === S.end ? RHYTHM.over : RHYTHM.first) : b === S.end ? RHYTHM.last : RHYTHM.next }; }; // to a far stop the wheel goes the short way round
+// What the eye sees of an opening — the hole growing over the window — lies in the second half of its way: it is given the most of the time.
+const SEEN = [[0, 0, 1.35], [0.32, 0.41, 1], [0.86, 0.83, 0.9], [1, 1, 1.35]];
+const unhurried = (x) => { if (x <= 0) return 0; if (x >= 1) return 1; let i = 0; while (x > SEEN[i + 1][0]) i++; const [a, p, u] = SEEN[i], [b, q, v] = SEEN[i + 1], h = b - a, t = (x - a) / h, t2 = t * t, t3 = t2 * t; return (2 * t3 - 3 * t2 + 1) * p + (t3 - 2 * t2 + t) * h * u + (3 * t2 - 2 * t3) * q + (t3 - t2) * h * v; };
 const turnAt = (leg, t) => S.stops[leg.a].act >= 0 && S.stops[leg.a].act === S.stops[leg.b].act ? leg.ta : lerp(leg.ta, leg.tb, lean(ramp(...leg.beat.turn, t)));
 function stand(leg, t, bump = 0) {
   const A = S.stops[leg.a], B = S.stops[leg.b], same = A.act >= 0 && A.act === B.act, z = leg.beat, turn = turnAt(leg, t + bump);
   let act = -1, i = 0, q = 0, moon = A.moon, end = 0; const first = leg.a ? 1 : lean(ramp(...z.turn, t + bump)); // the table is looked at as a whole
   if (same) { act = A.act; i = A.i; q = 1; } else {
-    if (A.act >= 0 && t < z.shut[1]) { act = A.act; i = A.i; q = 1 - ramp(...z.shut, t); } else if (B.act >= 0 && t + bump > z.open[0]) { act = B.act; i = B.i; q = ramp(...z.open, t + bump); }
+    if (A.act >= 0 && t < z.shut[1]) { act = A.act; i = A.i; q = unhurried(1 - ramp(...z.shut, t)); } else if (B.act >= 0 && t + bump > z.open[0]) { act = B.act; i = B.i; q = unhurried(ramp(...z.open, t + bump)); }
     moon = lerp(A.moon, B.moon, smooth(...z.moon, t)); if (z.end) { const e = smooth(...z.end, t); moon = lerp(moon, 1, e); end = e * (1 - smooth(0.02, 0.5, q)); }
   }
   const who = act < 0 ? -1 : S.acts[act].who, aim = act < 0 ? null : S.acts[act].pleat ? S.acts[act] : S.acts[act].list[i].aim, near = leg.a ? S.whole : S.near;

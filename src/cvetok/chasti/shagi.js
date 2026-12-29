@@ -1,7 +1,7 @@
 // ─── steps ─────────────────────────────────────────────────────────────────
 // Nobody drags the cloth by the scroll any more: the page says which stop is next, and the passage goes there by itself, in seconds. It gathers speed softly,
 // goes evenly and comes to rest softly; turned back in the middle, it slows down and goes back the same way.
-const WAY = { first: 1.8, next: 2.1, inside: 1.3, last: 2.9, over: 2 }, EASE = 0.36, TURNING = 0.4; // seconds; the share of the way that goes into gathering speed; what turning round costs
+const WAY = { first: 2.7, next: 3.6, inside: 2, last: 3.9, over: 2.6 }, EASE = 0.2, TURNING = 0.4; // seconds; the share of the way that goes into gathering speed; what turning round costs
 const walk = { leg: null, t: 0, v: 0, from: 0, to: 0, plan: null };
 const gathered = (y) => y <= 0 ? 0 : y >= 1 ? y - 0.5 : y ** 3 - y ** 4 / 2, speedOf = (y) => y <= 0 ? 0 : y >= 1 ? 1 : y * y * (3 - 2 * y); // how much is gone while a speed grows from nothing to one
 const lengthOf = (a, b) => S.stops[a].act >= 0 && S.stops[a].act === S.stops[b].act ? WAY.inside : b - a > 1 ? WAY.over : a === 0 ? WAY.first : b === S.end ? WAY.last : WAY.next;

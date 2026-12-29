@@ -31,7 +31,8 @@ let restless = false;
 function draw() {
   const { W, H, dpr } = S, big = now.act >= 0 ? cloaks[now.who] : null, a = big ? S.acts[now.act] : null;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = NIGHT; ctx.fillRect(0, 0, canvas.width / dpr, canvas.height / dpr);
-  paintGround(now.covered && !(a.list[now.i].full && !now.g && now.q > 0.95) ? big.colour : NIGHT); // the fight takes the whole window
+  const L = big && a.list[now.i], N = big && a.list[now.j], full = L && L.full ? now.g <= 0.5 : !!(N && N.full) && now.g > 0.5; // the fight takes the whole window: the bars of a phone are dark from the first moment it opens
+  paintGround(now.covered && !full ? big.colour : NIGHT);
   for (const c of cloaks) if (!c.away) weave(c, S.k);
   if (!now.covered) {
     drawMoon(now.moon, S.k);
