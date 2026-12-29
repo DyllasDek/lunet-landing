@@ -42,7 +42,7 @@ html:not(.zhivo) #mesto{margin:.4rem 0 1.2rem;padding:.9rem 1.6rem}
 .zhivo #konec:not(.prishlo) a{pointer-events:none}
 .zhivo #mesta>*{opacity:0;pointer-events:none;will-change:opacity;transition:opacity .2s}
 .zhivo .prishlo #mesta>*{opacity:1;pointer-events:auto;transition:opacity .7s ease-out 1.3s}
-.zhivo .prishlo #mesta>#mesto{transition:opacity .4s ease-out 1.7s}
+.zhivo .prishlo #mesta>#mesto{transition:opacity .16s linear 1.75s}
 .zhivo .prishlo #mesta>#melko{transition-delay:1.8s}
 .zhivo .sboku.prishlo #mesta>#krupno{transition-delay:1.7s}
 @media (prefers-reduced-motion:reduce){.zhivo #mesta>*,.zhivo #verh{transition:none!important}}

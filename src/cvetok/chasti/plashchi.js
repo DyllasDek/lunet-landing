@@ -75,8 +75,8 @@ function drawAct(a, c, q) {
   const m = ramp(0.42, 1, q), { i, j, g } = now, I = a.list[i], J = a.list[j], cloth = c.colour, hole = holeNow(a, c, q), opened = smooth(0.5, 1, m);
   if (now.covered) { if (!hole.open) { ctx.fillStyle = cloth; ctx.fillRect(0, 0, S.W + 2, canvas.height / S.dpr); } } else drawHead(c, true);
   ctx.save(); ctx.translate(0, drift(a) * smooth(0, 1, m));
-  for (const L of [I, J]) if (L && THINGS[L.name].under) { // printed on the cloth: it goes away and comes back together with it, growing small in the middle of the head
-    ctx.save(); if (!g && q < 1) { const { cx, cy, big } = L.aim, f = c.hs * S.k / (big * S.whole.k); ctx.globalAlpha *= smooth(0.42, 0.6, q); ctx.translate(S.C[0] + c.hx * S.k, S.C[1] + c.hy * S.k); ctx.scale(f, f); ctx.translate(-cx, -cy); }
+  for (const L of [I, J]) if (L && THINGS[L.name].under) { // printed on the cloth: it is gone before the edge of the head is seen, and comes when the head has covered all
+    ctx.save(); if (!g && q < 1) { const { cx, cy, big } = L.aim, f = c.hs * S.k / (big * S.whole.k); ctx.globalAlpha *= smooth(0.8, 0.97, q); ctx.translate(S.C[0] + c.hx * S.k, S.C[1] + c.hy * S.k); ctx.scale(f, f); ctx.translate(-cx, -cy); }
     THINGS[L.name].under(L, ev(L), 1, g ? spread(hole.loops) : null, g < 0.5 && I.t ? I.t.y + (1 - soft(1 - ramp(0, 0.5, g))) * (S.H - I.t.y + 8) - 6 : undefined); ctx.restore();
   }
   if (!hole.open) { say(I, g ? 1 - ramp(0, 0.5, g) : ramp(I.from === 'left' || I.from === 'right' ? 0.6 : 0.36, 1, m)); if (g) say(J, ramp(J.from === 'right' || J.from === 'left' ? 0.66 : 0.4, 1, g)); }

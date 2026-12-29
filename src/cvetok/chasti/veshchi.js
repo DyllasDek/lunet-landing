@@ -5,7 +5,7 @@ const topWords = (text, more) => { const { m, W, cap, low } = columns(); return 
 const lowWords = (text, more) => { const { m, W, H, seen, cap, low } = columns(); return S.tall ? words(text, { x: m, w: W - 2 * m, bottom: seen - m, max: cap, small: low, lines: 4, ...more }) : words(text, { x: m, w: W - 2 * m, bottom: H - m, max: cap * 0.92, small: low, lines: 2, gap: 0.4, em: 36, ...more }); };
 const overWords = (t) => { const { m, W } = columns(); return box(m, m, W - 2 * m, t.y - (S.tall ? 2 : 1.9) * m, S.tall ? 22 : 24); }; // everything above the words is a window
 const fill = (b, colour) => { ctx.fillStyle = colour; ctx.fillRect(b.x, b.y, b.w, b.h); };
-const PEEP = { first: 0, each: 0.11 }; // seconds: when the first of the eight windows is cut and how soon after it every next one
+const PEEP = { first: 0, each: 0.24, len: 2.55 }; // seconds: when the first of the eight windows is cut, how soon after it every next one, and all of it
 const SAID = [0.7, 1.7, 2.9]; // when the next lines of the talk come, seconds
 const CHANGE = { tav: [0, 0, 0.5, 1.4], str: [2, 2.7, 2.9, 3.7], bru: [4.2, 4.9, 5, 5.7] }; // seconds: when every record opens and when it changes
 const turnOf = (n, t) => smooth(CHANGE[n][2], CHANGE[n][3], t);
@@ -196,7 +196,7 @@ const THINGS = {
     },
   },
   rest: { // and eight things more: the star goes from one to the next and cuts a window for each, beside its words
-    beats: [{ len: 1.4, kept: true, early: 0.3 }],
+    beats: [{ len: PEEP.len, kept: true, early: 0.3 }],
     lay(text) {
       const { m, W, H, seen, low } = columns(), narrow = S.tall, gx = m * (narrow ? 0.6 : 1), cw = (W - 2 * m - gx) / 2, head = low * (narrow ? 1.3 : 1.7), top = m + head * 1.75, foot = low * (narrow ? 2.6 : 2.3), row = (seen - m - top - foot) / 4, items = []; let fs, ww, wh, rows;
       if (narrow) for (fs = Math.min(cw * 0.125, 34); ; fs *= 0.97) { face(fs, 600); rows = text.list.map((s) => breakUp(s, cw)); wh = Math.min(cw / 1.755, row - fs * (1.08 * 2 + 0.95)); ww = wh * 1.755; if (rows.every((r) => r.length <= 2 && r.every((s) => ctx.measureText(s).width <= cw)) || fs < 13) break; }
@@ -205,11 +205,11 @@ const THINGS = {
       rows.forEach((r, i) => { const x = m + (i % 2) * (cw + gx), y = top + (i >> 1) * (high + gap); face(fs, 600); items.push({ r, b: box(x, y, ww, wh, narrow ? 12 : 16), x: narrow ? x : x + ww + m * 0.55, y: narrow ? y + wh + fs * 0.45 : y + (wh - r.length * lh) / 2, wide: Math.max(...r.map((s) => ctx.measureText(s).width)) }); });
       a.items = items; const end = top + high * 4 + gap * 3; face(low, 500); a.low = low; a.low2 = breakUp(text.small, W - 2 * m - low * 1.7); a.end = Math.min(end + low * (narrow ? 0.5 : 1.1), seen - m * 0.6 - a.low2.length * low * 1.35);
       a.prints = {}; items.forEach((it, i) => { a.prints['m' + i] = { pic: 'mikro' + i, w: ww, h: wh }; });
-      const stops = [...items.map((it) => mid(it.b)), [m + low * 0.55, a.end + low * 0.62]]; a.star = (e) => { const f = clamp((e * 1.4 - PEEP.first) / PEEP.each, 0, 8), i = Math.min(7, Math.floor(f)), t = f - i, p = mix(stops[i], stops[i + 1], smooth(0.25, 1, t)), r0 = wh * 0.24, r1 = low * 0.62; return { x: p[0], y: p[1], r: f > 7 ? lerp(r0, r1, smooth(0.25, 1, t)) : r0, turn: (i + smooth(0.25, 1, t)) * Math.PI / 2 }; }; return a;
+      const stops = [...items.map((it) => mid(it.b)), [m + low * 0.55, a.end + low * 0.62]]; a.star = (e) => { const f = clamp((e * PEEP.len - PEEP.first) / PEEP.each, 0, 8), i = Math.min(7, Math.floor(f)), t = f - i, p = mix(stops[i], stops[i + 1], smooth(0.25, 1, t)), r0 = wh * 0.24, r1 = low * 0.62; return { x: p[0], y: p[1], r: f > 7 ? lerp(r0, r1, smooth(0.25, 1, t)) : r0, turn: (i + smooth(0.25, 1, t)) * Math.PI / 2 }; }; return a;
     },
     draw() {},
     under(a, st, on, lid, floor = 1e9) { // all of it is printed on the cloth: when the window goes away, the words are already there
-      const free = (x, y, w, h) => { const near = lid ? Math.max(x - lid.x - lid.w, lid.x - x - w, y - lid.y - lid.h, lid.y - y - h) : 1e9; return smooth(0, a.low, floor - y - h) * lerp(1, smooth(-a.low, a.low, near), lid ? ramp(0.14, 0.4, lid.w / S.W) : 0); }, faint = (k, f) => { if (k > 0.01) { const was = ctx.globalAlpha; ctx.globalAlpha = was * k; ink(); f(); ctx.globalAlpha = was; } }, T = st * 1.4, act = S.acts[a.act], cloth = cloaks[act.who].colour, ink = () => { ctx.fillStyle = NIGHT; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; };
+      const free = (x, y, w, h) => { const near = lid ? Math.max(x - lid.x - lid.w, lid.x - x - w, y - lid.y - lid.h, lid.y - y - h) : 1e9; return smooth(0, a.low, floor - y - h) * lerp(1, smooth(-a.low, a.low, near), lid ? ramp(0.14, 0.4, lid.w / S.W) : 0); }, faint = (k, f) => { if (k > 0.01) { const was = ctx.globalAlpha; ctx.globalAlpha = was * k; ink(); f(); ctx.globalAlpha = was; } }, T = st * PEEP.len, act = S.acts[a.act], cloth = cloaks[act.who].colour, ink = () => { ctx.fillStyle = NIGHT; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; };
       faint(free(a.x, a.top - a.head * 1.6, a.fs * 8, a.head * 1.3), () => { face(a.head, 600); ctx.fillText(a.title, a.x, a.top - a.head * 0.72); });
       a.items.forEach((it, i) => { const t = part(T, PEEP.first + i * PEEP.each, PEEP.first + i * PEEP.each + 0.62) * smooth(0, it.b.h * 1.1, floor - it.b.y - it.b.h); /* before the words that come from below it closes */ if (t <= 0) return; bud(act, it.b, t, () => put(a.prints['m' + i], it.b.x, it.b.y), cloth); faint(smooth(0.15, 0.75, t) * free(it.x, it.y, it.wide, it.r.length * a.lh), () => { face(a.fs, 600); it.r.forEach((s, k) => ctx.fillText(s, it.x, it.y + k * a.lh + a.fs * 0.9)); }); });
       faint(free(a.x, a.end, a.fs * 8, a.low * 3), () => { face(a.low, 500); a.low2.forEach((s, k) => ctx.fillText(s, a.x + a.low * 1.7, a.end + a.low * (1 + k * 1.35))); }); if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';

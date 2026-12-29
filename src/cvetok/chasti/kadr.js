@@ -14,6 +14,7 @@ function poseGuest(out) {
 let seatLine = null;
 const plus = () => { ctx.beginPath(); ctx.rect(-19, -4.6, 38, 9.2); ctx.rect(-4.6, -19, 9.2, 38); ctx.fill(); };
 function drawSeat(e) { // an empty place: a bold outline with a sign no one wears yet, and cloth that comes when a hand is near
+  if (e <= 0 && guest.g <= 0) return; // before its time it is not there at all: its dark round used to pass over the moon
   const L = S.last, k = S.k, x = S.C[0] + guest.hx * k, y = S.C[1] + guest.hy * k, g = guest.g;
   if (!seatLine) {
     const c = guest, p = new Path2D(), P = c.pts, cs = Math.cos(-STEP), sn = Math.sin(-STEP), up = (i) => { const q = P[i]; return [q[0] * cs - q[1] * sn - c.headUp[0], q[0] * sn + q[1] * cs - c.headUp[1]]; };
@@ -22,7 +23,7 @@ function drawSeat(e) { // an empty place: a bold outline with a sign no one wear
   const pen = 5.4;
   ctx.save(); ctx.translate(x, y); ctx.rotate(L.turn); ctx.scale(k, k); ctx.strokeStyle = MOON; ctx.lineWidth = pen; ctx.lineJoin = 'round'; const len = 640; ctx.setLineDash([len * e, len]); ctx.stroke(seatLine); ctx.setLineDash([]); ctx.restore();
   if (g > 0.01) { weave(guest, k); drawCloak(guest); drawFolds(guest, 1, -1); }
-  ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.fillStyle = NIGHT; ctx.beginPath(); ctx.arc(0, 0, 52, 0, TAU); ctx.fill();
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.fillStyle = NIGHT; ctx.beginPath(); ctx.arc(0, 0, 52 * Math.max(smooth(0, 0.4, e), smooth(0, 0.5, g)), 0, TAU); ctx.fill();
   const r = 39.7 * smooth(0, 0.4, e); ctx.fillStyle = MOON; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill(); if (g > 0) { ctx.fillStyle = guest.colour; ctx.beginPath(); ctx.arc(0, 0, r * smooth(0, 0.5, g), 0, TAU); ctx.fill(); }
   ctx.scale(r / 39.7, r / 39.7); ctx.fillStyle = NIGHT; plus(); ctx.restore();
 }
