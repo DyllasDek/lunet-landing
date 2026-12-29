@@ -6,7 +6,7 @@ const wantsOf = (x) => Object.values(x.prints || {});
 const sizeOf = (pr) => { const d = Math.min(S.dpr, (pr.max || 1e9) / pr.w); return [Math.round(pr.w * d), Math.round(pr.h * d)]; };
 const keyOf = (pr) => [pr.pic, ...sizeOf(pr), pr.from || ''].join();
 function tend(force) { // one step of the work at a time: the things that lie nearest on the way are kept, the others are let go
-  const all = S.things, here = Math.max(0, all.findIndex((x) => seenP < x.till)), urgent = now && now.q > 0, far = (x) => Math.abs(x.n - here - 0.1), keep = new Set();
+  const all = S.things, here = clamp((walk.plan ? walk.to : walk.leg.a) - 1, 0, all.length - 1), urgent = now && now.q > 0, far = (x) => Math.abs(x.n - here - 0.1), keep = new Set();
   let job = null; for (const x of all.slice().sort((x, y) => far(x) - far(y))) if (Math.abs(x.n - here) <= (S.tall ? 1 : x.near || 2)) for (const pr of wantsOf(x)) { const k = keyOf(pr); keep.add(k); if (!shelf.has(k) && !job && !asked.has(k)) job = { k, pr, n: x.n }; }
   for (const [k, v] of shelf) if (!keep.has(k)) { v.pic.close && v.pic.close(); shelf.delete(k); }
   if (job && !asked.size && (force || !going || urgent && Math.abs(job.n - here) < 1 || clockNow() - tending > 50)) { tending = clockNow(); asked.add(job.k); const [w, h] = sizeOf(job.pr); const want = { k: 'want', pic: job.pr.pic, key: job.k, w, h, from: job.pr.from }; if (kitchen) kitchen.postMessage(want); else post(want); }

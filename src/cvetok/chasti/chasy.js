@@ -1,23 +1,26 @@
 // ─── time ──────────────────────────────────────────────────────────────────
-// The scroll moves only the cloth: it turns, opens, closes, goes from one thing to the next. What happens on a screen has its own time: it begins
-// when the thing stands open before the eyes, goes at its own pace to the end and stays so. The finger neither hurries nor holds it.
-// A beat: how long it lasts in seconds, from which place of its thing (st) it may begin, and from which it goes back (only where it would otherwise be seen ended too soon).
-const beatsOf = (L) => L.beats || (L.beats = (THINGS[L.name].beats || []).map((b) => ({ from: 0, back: -1, ...b, t: 0, on: false })));
+// The passages move only the cloth: it turns, opens, closes, goes from one thing to the next. What happens on a screen has its own time: it begins
+// when the page has come to its stop, goes at its own pace to the end and stays so.
+// A beat: how long it lasts in seconds, and from which place of its thing it begins. Where a thing goes by before the eyes (the wall, the plan), way says how long.
+const beatsOf = (L) => L.beats || (L.beats = (THINGS[L.name].beats || []).map((b) => ({ from: 0, ...b, t: 0, on: false })));
 const visible = (L) => now.act === L.act && now.q > 0.42 && (now.i === L.i || now.g > 0 && now.j === L.i);
-function pass(dt, haste = 0) { // returns whether anything still goes on
-  let going = false;
-  for (const L of S.things) for (const b of beatsOf(L)) {
-    if (!visible(L)) { b.on = !!b.kept && seenP > L.stop; b.t = b.on ? b.len : 0; continue; } // seen anew, it begins anew; what is kept is whole when one comes back to it from below
-    const here = now.i === L.i && !now.g, ready = now.q > 0.985 && (here || b.early !== undefined && now.j === L.i && now.g > b.early);
-    if (calm) { b.t = here ? b.len : 0; continue; }
-    if (!b.on && ready && now.st >= b.from) b.on = true;
-    if (b.on && b.back >= 0 && here && now.st < b.back) b.on = false;
-    const was = b.t; if (b.kept && (b.on || seenP > L.stop)) { b.on = true; b.t = haste > 0.5 && seenP > L.start ? b.len : Math.min(b.len, b.t + dt * (seenP > L.stop - 0.05 ? 6 : clamp(Math.abs(flow) * 1.3, 1, 2.5))); } // the cloak closes over it whole
-    else b.t = b.on ? Math.min(b.len, b.t + dt) : b.back >= 0 ? Math.max(0, b.t - dt * 1.7) : b.t; if (b.t !== was || b.on && b.t < b.len) going = true;
+const went = (L) => THINGS[L.name].way ? L.gone || 0 : 0.5;
+const place_ = () => walk.leg.a + walk.t * (walk.leg.b - walk.leg.a); // on the whole way: a whole number is a stop
+function pass(dt) { // returns whether anything still goes on
+  let going = false; const stands = !walk.plan || walk.plan.left < 0.08;
+  for (const L of S.things) {
+    const seen = visible(L), here = seen && now.i === L.i && !now.g || walk.to === L.n + 1 && seen, way = THINGS[L.name].way;
+    if (way) { const was = L.gone || 0; L.gone = !seen ? 0 : calm ? 1 : here && stands || was > 0 ? Math.min(1, was + dt / way) : 0; if (L.gone !== was) going = true; if (L.i === now.i && L.act === now.act) now.st = L.gone; }
+    for (const b of beatsOf(L)) {
+      if (!seen) { b.on = !!b.kept && place_() > L.n + 1; b.t = b.on ? b.len : 0; continue; } // seen anew, it begins anew; what is kept is whole when one comes back to it from below
+      if (calm) { b.t = here ? b.len : 0; continue; }
+      if (!b.on && here && (stands || b.early !== undefined && now.g > b.early) && went(L) >= b.from) b.on = true;
+      const was = b.t; if (b.on) b.t = Math.min(b.len, b.t + dt * (b.kept && walk.plan && walk.from === L.n + 1 ? 6 : 1)); if (b.t !== was || b.on && b.t < b.len) going = true; // the cloak closes over it whole
+    }
   }
   return going;
 }
-function setTime(sec) { for (const L of S.things) for (const b of beatsOf(L)) { const here = visible(L) && now.i === L.i; b.on = here; b.t = !here ? 0 : now.st < b.from ? 0 : sec === undefined ? b.len : Math.min(b.len, sec); } } // for a look at one moment
+function setTime(sec) { for (const L of S.things) { const seen = visible(L) && now.i === L.i, way = THINGS[L.name].way; if (way) { L.gone = !seen ? 0 : sec === undefined ? 1 : Math.min(1, sec / way); if (seen) now.st = L.gone; } for (const b of beatsOf(L)) { b.on = seen; b.t = !seen ? 0 : sec === undefined ? b.len : clamp(sec - (way || 0) * b.from, 0, b.len); } } } // for a look at one moment
 const time = (L, i = 0) => beatsOf(L)[i].t;
 
 // The curves of the product, by their names there

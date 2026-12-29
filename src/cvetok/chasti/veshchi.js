@@ -5,7 +5,7 @@ const topWords = (text, more) => { const { m, W, cap, low } = columns(); return 
 const lowWords = (text, more) => { const { m, W, H, seen, cap, low } = columns(); return S.tall ? words(text, { x: m, w: W - 2 * m, bottom: seen - m, max: cap, small: low, lines: 4, ...more }) : words(text, { x: m, w: W - 2 * m, bottom: H - m, max: cap * 0.92, small: low, lines: 2, gap: 0.4, em: 36, ...more }); };
 const overWords = (t) => { const { m, W } = columns(); return box(m, m, W - 2 * m, t.y - (S.tall ? 2 : 1.9) * m, S.tall ? 22 : 24); }; // everything above the words is a window
 const fill = (b, colour) => { ctx.fillStyle = colour; ctx.fillRect(b.x, b.y, b.w, b.h); };
-const PEEP = { first: 0.08, each: 0.15 }; // seconds: when the first of the eight windows is cut and how soon after it every next one
+const PEEP = { first: 0, each: 0.11 }; // seconds: when the first of the eight windows is cut and how soon after it every next one
 const SAID = [0.7, 1.7, 2.9]; // when the next lines of the talk come, seconds
 const CHANGE = { tav: [0, 0, 0.5, 1.4], str: [2, 2.7, 2.9, 3.7], bru: [4.2, 4.9, 5, 5.7] }; // seconds: when every record opens and when it changes
 const turnOf = (n, t) => smooth(CHANGE[n][2], CHANGE[n][3], t);
@@ -16,7 +16,7 @@ const THINGS = {
   hero: { // the ring closes round a number and opens into what it is made of
     beats: [{ len: 1.9 }],
     lay(text) {
-      const { m, W, H, seen, cap, low } = columns(), a = { look: 0.5 }, long = tallOf('sheet'); let top = 0;
+      const { m, W, H, seen, cap, low } = columns(), a = {}, long = tallOf('sheet'); let top = 0;
       if (S.tall) {
         top = 0.185; a.t = topWords(text); const y = a.t.y + a.t.h + cap * 0.7, w = Math.min(W - 2 * m, (seen - y - m * 0.8) / 1.28);
         a.b = box((W - w) / 2, y, w, Math.min(w * (long - top * long), seen - y - m * 0.8), Math.min(30, w * 0.075)); a.from = 'below'; a.edge = y;
@@ -45,7 +45,7 @@ const THINGS = {
   sword: { // the picture of the sword goes into the hand, and the sheet has a new line
     beats: [{ len: 2.6 }],
     lay(text) {
-      const { m, W, H, seen, cap, low } = columns(), a = { look: 0.55 }, k = tallOf('slot'), g = S.tall ? m * 0.42 : m * 0.5, listOf = (n) => (65 + 72 * n) / 357; // the title of the list and n lines of it, for a width of one
+      const { m, W, H, seen, cap, low } = columns(), a = {}, k = tallOf('slot'), g = S.tall ? m * 0.42 : m * 0.5, listOf = (n) => (65 + 72 * n) / 357; // the title of the list and n lines of it, for a width of one
       if (S.tall) {
         a.t = topWords(text); const y = a.t.y + a.t.h + cap * 0.6, w = W - 2 * m, nh = w * 0.215, all = seen - y - m * 0.8, rows = all > w * (listOf(2) + 0.215 + 0.62) + 2 * g ? 2 : 1, lh = w * listOf(rows), h = clamp(all - lh - nh - 2 * g, 130, w * 1.05);
         a.b = box(m, y, w, h, 22); a.note = box(m, y + h + g, w, nh, 16); a.list = box(m, y + h + nh + 2 * g, w, lh, 18); a.from = 'below'; a.edge = y;
@@ -86,7 +86,7 @@ const THINGS = {
   chat: { // both windows are one again: heroes talk between the games, line after line comes from below
     beats: [{ len: 3.7 }],
     lay(text) {
-      const { m, W, H, seen, cap, low } = columns(), a = { look: 0.55, apart: 0 }; let b; a.pic = S.tall ? 'lentat' : 'lenta'; const r = a.r = DATA.lines[a.pic];
+      const { m, W, H, seen, cap, low } = columns(), a = { apart: 0 }; let b; a.pic = S.tall ? 'lentat' : 'lenta'; const r = a.r = DATA.lines[a.pic];
       if (S.tall) { a.t = topWords(text); const y = a.t.y + a.t.h + cap * 0.6, w = Math.min(W - 2 * m, 560), h = Math.min(seen - y - m * 0.8, w * 1.62); b = box((W - w) / 2, y, w, h, 22); a.edge = y; }
       else { const h = Math.min(H - 2 * m, 900), w = Math.min(W * 0.57, h * 1.02); b = box(W - m - w, (H - h) / 2, w, h, 26); a.t = words(text, { x: m, w: W - 3.2 * m - w, bottom: b.y + h, max: cap, small: low, lines: 4 }); a.edge = b.x; }
       a.whole = b; const cut = b.w * 0.6; a.b1 = box(b.x, b.y, cut, b.h, 22); a.b2 = box(b.x + cut, b.y, b.w - cut, b.h, 22); a.from = S.tall ? 'below' : 'right'; a.prints = { c: { pic: a.pic, w: b.w, h: b.w * r.h / r.w } }; return a;
@@ -100,7 +100,7 @@ const THINGS = {
   fight: { // the two of them stand in front, the dice roll, the blow lands, the hits go down
     beats: [{ len: FIGHT_LEN }],
     lay(text) {
-      const { m, W, H, cap, low } = columns(), a = { look: 0.7, near: 1, full: true }, BW = 1060, BH = 512.5; // the scene in its own points; the two and what is beside them take 330–730 across and 55–440 down
+      const { m, W, H, cap, low } = columns(), a = { near: 1, full: true }, BW = 1060, BH = 512.5; // the scene in its own points; the two and what is beside them take 330–730 across and 55–440 down
       if (S.tall) { a.t = lowWords(text, { lines: 3 }); const s = Math.max(W / BW, Math.min((a.t.y - m * 0.3) / 446, W / 360)); a.s = s; a.o = [W / 2 - 547 * s, 0]; const gap = a.t.y - BH * s - m * 0.4; if (gap > 0) { a.t.y -= gap * 0.6; a.t.lowY -= gap * 0.6; } }
       else { const s = Math.max(H / BH, W / BW, Math.min(H * 0.97 / 385, W * 0.62 / 361)); a.s = s; a.o = [clamp(W - 738 * s, W - BW * s, 0), clamp(H / 2 - 247 * s, H - BH * s, 0)]; a.t = words(text, { x: m, w: a.o[0] + 372 * s - m * 1.4, bottom: H - m, max: cap, small: low, lines: 4 }); }
       const w = Math.min(W, BW * a.s + a.o[0]), h = Math.min(H, BH * a.s + a.o[1]); a.words = a.t; a.t = null; a.at = [a.o[0] + 510 * a.s, a.o[1] + 250 * a.s]; a.low = h; a.wide = w; a.scene = { ...WORDS.scene };
@@ -115,17 +115,17 @@ const THINGS = {
   vote: { // the faces come to the cards one by one, and the die decides
     beats: [{ len: VOTE.len }],
     lay(text) {
-      const { m, W, H, seen, cap, low } = columns(), a = { look: 0.6 }, k = 1.4; let u;
+      const { m, W, H, seen, cap, low } = columns(), a = {}, k = 1.4; let u;
       if (S.tall) { a.t = topWords(text); const y = a.t.y + a.t.h + cap * 0.6, w = Math.min(W - 2 * m, (seen - y - m * 0.8) / k, 560); a.b = box((W - w) / 2, y + Math.max(0, seen - m - y - w * k) * 0.3, w, w * k, 22); a.from = 'below'; a.edge = y; }
       else { const h = Math.min(H - 2 * m, W * 0.52 * k), w = h / k; a.b = box(W - m - w, (H - h) / 2, w, h, 26); a.t = words(text, { x: m, w: W - 3.2 * m - w, bottom: a.b.y + h, max: cap, small: low, lines: 6 }); a.from = 'right'; a.edge = a.b.x; }
       u = a.unit = Math.min(a.b.w / 316, a.b.h / 432); a.scene = { ...WORDS.scene }; a.prints = {}; ['karta-ruiny', 'karta-taverna', 'karta-mira'].forEach((pic, i) => { a.prints['c' + i] = { pic, w: 140 * u * 1.125, h: 121 * u * 1.125 }; }); ['lic-bruna', 'lic-tarn', 'lic-ilva'].forEach((pic, i) => { a.prints['f' + i] = { pic, w: 30 * u, h: 30 * u }; }); return a;
     },
     draw(a) { drawVote(a, time(a)); },
   },
-  atlas: { // the wall of the whole world goes by with the scroll; one of the pictures on it is a map, it opens and we look round, from pin to pin
-    beats: [{ len: 4.2, from: 0.52, back: 0.34 }],
+  atlas: { // the wall of the whole world goes by; one of the pictures on it is a map, it opens and we look round, from pin to pin
+    way: 3.2, beats: [{ len: 4.2, from: 0.52 }],
     lay(text) {
-      const a = { look: 0.85 }, t = lowWords(text), b = overWords(t); a.t = t; a.b = b; a.from = 'floor'; a.z = Math.max(b.w / 1020 * (S.tall ? 2 : 1), b.h / 1274); a.my = Math.max(b.w * (S.tall ? 1.4 : 1), b.h * 1.12 / tallOf('map'));
+      const a = {}, t = lowWords(text), b = overWords(t); a.t = t; a.b = b; a.from = 'floor'; a.z = Math.max(b.w / 1020 * (S.tall ? 2 : 1), b.h / 1274); a.my = Math.max(b.w * (S.tall ? 1.4 : 1), b.h * 1.12 / tallOf('map'));
       a.prints = { wall: { pic: 'wall', w: 1020 * a.z, h: 1020 * a.z * tallOf('wall'), max: 2040 }, map: { pic: 'map', w: a.my, h: a.my * tallOf('map'), max: 1700 } }; return a;
     },
     draw(a, st) {
@@ -136,13 +136,14 @@ const THINGS = {
     },
   },
   plan: { // the look goes along the arrows
-    lay(text) { const t = lowWords(text), b = overWords(t), a = { look: 0.6, t, b, from: 'floor' }; a.z = Math.max(b.h / 236, b.w / (S.tall ? 215 : 560)); if (S.tall) a.z = Math.max(b.h / 390, b.w / 180); a.prints = { plan0: { pic: 'plan0', w: 885 * a.z, h: 390 * a.z, max: 2655 } }; return a; },
+    way: 3.4,
+    lay(text) { const t = lowWords(text), b = overWords(t), a = { t, b, from: 'floor' }; a.z = Math.max(b.h / 236, b.w / (S.tall ? 215 : 560)); if (S.tall) a.z = Math.max(b.h / 390, b.w / 180); a.prints = { plan0: { pic: 'plan0', w: 885 * a.z, h: 390 * a.z, max: 2655 } }; return a; },
     draw(a, st) { const [x, y] = planAt(a, [[112, 205], [377, 108], [655, 205]], smooth(0.04, 0.94, st)); put(a.prints.plan0, x, y); },
   },
   rehearsal: { // the same evening through the eyes of two players, and one of them has her own picture
     beats: [{ len: 1.7 }],
     lay(text) {
-      const { m, W } = columns(), a = { look: 0.52 }, t = lowWords(text), all = overWords(t), g = m * 0.5; a.t = t; a.from = 'floor';
+      const { m, W } = columns(), a = {}, t = lowWords(text), all = overWords(t), g = m * 0.5; a.t = t; a.from = 'floor';
       if (S.tall) { const h = (all.h - g) / 2; let w = Math.min(all.w, h * 1.45); if (w > all.w * 0.88) w = all.w; a.b = box(m, all.y, w, h, 20); a.c = box(W - m - w, all.y + h + g, w, h, 20); } else { const w = (all.w - g) / 2, h = Math.min(all.h, w * tallOf('one0')), y = all.y + (all.h - h) / 2; a.b = box(all.x, y, w, h, 22); a.c = box(all.x + w + g, y, w, h, 22); }
       const w = a.b.w, h = w * tallOf('one0'); a.prints = { one0: { pic: 'one0', w, h }, two0: { pic: 'two0', w, h }, one1: { pic: 'one1', w, h }, two1: { pic: 'two1', w, h } }; return a;
     },
@@ -152,7 +153,7 @@ const THINGS = {
   states: { // a record becomes what it has become: a place, a man, the heroine; and her new face is at once in the talk and at the table
     beats: [{ len: 7 }],
     lay(text) {
-      const { m, W } = columns(), a = { look: 0.8 }, t = lowWords(text), all = overWords(t), g = m * 0.42, P = a.prints = {}, N = ['tav', 'str', 'bru'], each = (f) => N.forEach((n) => [0, 1].forEach((s) => f(n, s))); a.t = t; a.from = 'floor';
+      const { m, W } = columns(), a = {}, t = lowWords(text), all = overWords(t), g = m * 0.42, P = a.prints = {}, N = ['tav', 'str', 'bru'], each = (f) => N.forEach((n) => [0, 1].forEach((s) => f(n, s))); a.t = t; a.from = 'floor';
       if (S.tall && W < 620) { // the card of the atlas and its way under it
         const strip = clamp(all.h - g - all.w * 0.885, all.h * 0.27, all.w * 0.44), h = Math.min(all.h - strip - g, all.w), w = all.w, cw = Math.max(w, h); a.b = box(all.x, all.y, w, h, 22); a.way = box(all.x, all.y + h + g, all.w, strip, 18); a.one = true;
         each((n, s) => { P[n + s] = { pic: `card-${n}${s}`, w: cw, h: cw }; }); const ch = Math.max(strip, all.w * 0.46); a.talk = box(all.x, all.y + all.h - ch, all.w, ch, 18); const sw = Math.min(all.w * 0.68, 420), sh = sw * tallOf('stol'); a.seat = box(all.x + m * 0.45, a.talk.y - g * 0.4 - sh, sw, sh, sh * 0.27);
@@ -184,7 +185,7 @@ const THINGS = {
   scene: { // one press: the ruins come on, and the picture on the card becomes the table itself
     beats: [{ len: 2.2 }],
     lay(text) {
-      const t = lowWords(text), b = overWords(t), a = { look: 0.52, t, b, from: 'floor' }, w = Math.max(b.w, b.h * 1.6); a.z = S.tall ? Math.max(b.h / 390, b.w / 180) : Math.max(b.h / 236, b.w / 560);
+      const t = lowWords(text), b = overWords(t), a = { t, b, from: 'floor' }, w = Math.max(b.w, b.h * 1.6); a.z = S.tall ? Math.max(b.h / 390, b.w / 180) : Math.max(b.h / 236, b.w / 560);
       a.prints = { plan0: { pic: 'plan0', w: 885 * a.z, h: 390 * a.z, max: 2655 }, plan1: { pic: 'plan1', w: 595 * a.z, h: 390 * a.z, max: 1785 }, table: { pic: 'table', w, h: w / 1.6 } }; return a;
     },
     draw(a, st) {
@@ -195,20 +196,20 @@ const THINGS = {
     },
   },
   rest: { // and eight things more: the star goes from one to the next and cuts a window for each, beside its words
-    beats: [{ len: 1.8, kept: true, early: 0.3 }],
+    beats: [{ len: 1.4, kept: true, early: 0.3 }],
     lay(text) {
       const { m, W, H, seen, low } = columns(), narrow = S.tall, gx = m * (narrow ? 0.6 : 1), cw = (W - 2 * m - gx) / 2, head = low * (narrow ? 1.3 : 1.7), top = m + head * 1.75, foot = low * (narrow ? 2.6 : 2.3), row = (seen - m - top - foot) / 4, items = []; let fs, ww, wh, rows;
       if (narrow) for (fs = Math.min(cw * 0.125, 34); ; fs *= 0.97) { face(fs, 600); rows = text.list.map((s) => breakUp(s, cw)); wh = Math.min(cw / 1.755, row - fs * (1.08 * 2 + 0.95)); ww = wh * 1.755; if (rows.every((r) => r.length <= 2 && r.every((s) => ctx.measureText(s).width <= cw)) || fs < 13) break; }
       else { wh = Math.min(row * 0.86, cw * 0.46 / 1.755); ww = wh * 1.755; const room = cw - ww - m * 0.55; for (fs = Math.min(wh * 0.34, 52); ; fs *= 0.97) { face(fs, 600); rows = text.list.map((s) => breakUp(s, room)); if (rows.every((r) => r.length <= 3 && r.every((s) => ctx.measureText(s).width <= room)) || fs < 14) break; } }
-      const lh = fs * 1.08, high = narrow ? wh + fs * (0.45 + 2.16) : wh, gap = Math.min((seen - m - top - foot - high * 4) / 3.4, m), a = { look: 0.6, fs, lh, head, title: text.big, top, x: m };
+      const lh = fs * 1.08, high = narrow ? wh + fs * (0.45 + 2.16) : wh, gap = Math.min((seen - m - top - foot - high * 4) / 3.4, m), a = { fs, lh, head, title: text.big, top, x: m };
       rows.forEach((r, i) => { const x = m + (i % 2) * (cw + gx), y = top + (i >> 1) * (high + gap); face(fs, 600); items.push({ r, b: box(x, y, ww, wh, narrow ? 12 : 16), x: narrow ? x : x + ww + m * 0.55, y: narrow ? y + wh + fs * 0.45 : y + (wh - r.length * lh) / 2, wide: Math.max(...r.map((s) => ctx.measureText(s).width)) }); });
       a.items = items; const end = top + high * 4 + gap * 3; face(low, 500); a.low = low; a.low2 = breakUp(text.small, W - 2 * m - low * 1.7); a.end = Math.min(end + low * (narrow ? 0.5 : 1.1), seen - m * 0.6 - a.low2.length * low * 1.35);
       a.prints = {}; items.forEach((it, i) => { a.prints['m' + i] = { pic: 'mikro' + i, w: ww, h: wh }; });
-      const stops = [...items.map((it) => mid(it.b)), [m + low * 0.55, a.end + low * 0.62]]; a.star = (e) => { const f = clamp((e * 1.8 - PEEP.first) / PEEP.each, 0, 8), i = Math.min(7, Math.floor(f)), t = f - i, p = mix(stops[i], stops[i + 1], smooth(0.25, 1, t)), r0 = wh * 0.24, r1 = low * 0.62; return { x: p[0], y: p[1], r: f > 7 ? lerp(r0, r1, smooth(0.25, 1, t)) : r0, turn: (i + smooth(0.25, 1, t)) * Math.PI / 2 }; }; return a;
+      const stops = [...items.map((it) => mid(it.b)), [m + low * 0.55, a.end + low * 0.62]]; a.star = (e) => { const f = clamp((e * 1.4 - PEEP.first) / PEEP.each, 0, 8), i = Math.min(7, Math.floor(f)), t = f - i, p = mix(stops[i], stops[i + 1], smooth(0.25, 1, t)), r0 = wh * 0.24, r1 = low * 0.62; return { x: p[0], y: p[1], r: f > 7 ? lerp(r0, r1, smooth(0.25, 1, t)) : r0, turn: (i + smooth(0.25, 1, t)) * Math.PI / 2 }; }; return a;
     },
     draw() {},
     under(a, st, on, lid, floor = 1e9) { // all of it is printed on the cloth: when the window goes away, the words are already there
-      const free = (x, y, w, h) => { const near = lid ? Math.max(x - lid.x - lid.w, lid.x - x - w, y - lid.y - lid.h, lid.y - y - h) : 1e9; return smooth(0, a.low, floor - y - h) * lerp(1, smooth(-a.low, a.low, near), lid ? ramp(0.14, 0.4, lid.w / S.W) : 0); }, faint = (k, f) => { if (k > 0.01) { const was = ctx.globalAlpha; ctx.globalAlpha = was * k; ink(); f(); ctx.globalAlpha = was; } }, T = st * 1.8, act = S.acts[a.act], cloth = cloaks[act.who].colour, ink = () => { ctx.fillStyle = NIGHT; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; };
+      const free = (x, y, w, h) => { const near = lid ? Math.max(x - lid.x - lid.w, lid.x - x - w, y - lid.y - lid.h, lid.y - y - h) : 1e9; return smooth(0, a.low, floor - y - h) * lerp(1, smooth(-a.low, a.low, near), lid ? ramp(0.14, 0.4, lid.w / S.W) : 0); }, faint = (k, f) => { if (k > 0.01) { const was = ctx.globalAlpha; ctx.globalAlpha = was * k; ink(); f(); ctx.globalAlpha = was; } }, T = st * 1.4, act = S.acts[a.act], cloth = cloaks[act.who].colour, ink = () => { ctx.fillStyle = NIGHT; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; };
       faint(free(a.x, a.top - a.head * 1.6, a.fs * 8, a.head * 1.3), () => { face(a.head, 600); ctx.fillText(a.title, a.x, a.top - a.head * 0.72); });
       a.items.forEach((it, i) => { const t = part(T, PEEP.first + i * PEEP.each, PEEP.first + i * PEEP.each + 0.62) * smooth(0, it.b.h * 1.1, floor - it.b.y - it.b.h); /* before the words that come from below it closes */ if (t <= 0) return; bud(act, it.b, t, () => put(a.prints['m' + i], it.b.x, it.b.y), cloth); faint(smooth(0.15, 0.75, t) * free(it.x, it.y, it.wide, it.r.length * a.lh), () => { face(a.fs, 600); it.r.forEach((s, k) => ctx.fillText(s, it.x, it.y + k * a.lh + a.fs * 0.9)); }); });
       faint(free(a.x, a.end, a.fs * 8, a.low * 3), () => { face(a.low, 500); a.low2.forEach((s, k) => ctx.fillText(s, a.x + a.low * 1.7, a.end + a.low * (1 + k * 1.35))); }); if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';

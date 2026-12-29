@@ -7,6 +7,9 @@ a:focus-visible{outline:3px solid #ECEEF1;outline-offset:4px}
 #mesto{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;border-radius:99px;background:#ECEEF1;color:#0E1014;font-weight:600;letter-spacing:-.01em;text-decoration:none}
 #mesto:focus-visible{outline-color:#A08FFF;outline-offset:5px}
 
+.zhivo,.zhivo body,.zhivo #polotno{touch-action:pinch-zoom}
+.zhivo.lupa,.zhivo.lupa body,.zhivo.lupa #polotno{touch-action:auto}
+
 html:not(.zhivo) #polotno{height:min(60vw,22rem);margin:3rem 0 1rem;background:url(/icon.svg) center/contain no-repeat}
 html:not(.zhivo) #doroga{display:grid;gap:3.5rem;max-width:36rem;margin:0 auto;padding:0 1.5rem 5rem;font-size:1.125rem;line-height:1.45}
 html:not(.zhivo) h1{font-size:3.5rem;line-height:1.1}
@@ -17,29 +20,32 @@ html:not(.zhivo) nav{display:flex;gap:1.5rem;margin-top:1rem}
 html:not(.zhivo) .snimok{margin-top:.8rem;opacity:.7}
 html:not(.zhivo) #mesto{margin:.4rem 0 1.2rem;padding:.9rem 1.6rem}
 
-.zhivo #polotno{position:fixed;left:0;top:0;width:100%;height:100vh;height:100lvh;overflow:hidden;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.zhivo #polotno{position:fixed;left:0;top:0;width:100%;height:100vh;height:100lvh;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .zhivo #polotno canvas{position:absolute;left:0;top:0;display:block}
 .zhivo #polotno.mozhno{cursor:grab}
 .zhivo.v-ruke,.zhivo.v-ruke #polotno{cursor:grabbing!important}
 .zhivo #vidno{position:fixed;left:0;top:0;width:0;height:100vh;height:100svh;visibility:hidden}
-.zhivo #doroga{position:relative;pointer-events:none;height:1852vh;height:1852lvh}
+.zhivo #doroga{position:relative;pointer-events:none;height:1500vh;height:1500lvh}
 .zhivo #doroga a{pointer-events:auto}
-.zhivo h1,.zhivo #pervaya,.zhivo .akt{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.zhivo h1,.zhivo #pervaya,.zhivo .vesch{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .zhivo nav{display:flex}
 .zhivo nav a{font-weight:500;text-decoration:none}
 .zhivo nav a:hover{text-decoration:underline;text-underline-offset:.22em;text-decoration-thickness:1.5px}
-.zhivo #verh{position:absolute;right:calc(var(--m,39px) - 12px);top:calc(var(--m,39px) - 8px);font-size:var(--fs,18px);line-height:1.4}
+.zhivo #verh{position:fixed;transition:transform .5s cubic-bezier(.3,0,.4,1),opacity .4s;right:calc(var(--m,39px) - 12px);top:calc(var(--m,39px) - 8px);font-size:var(--fs,18px);line-height:1.4}
+.zhivo.dalshe #verh{opacity:0;pointer-events:none;transform:translateY(-45vh);transition-timing-function:cubic-bezier(.6,0,.8,.6)}
+.zhivo.dalshe #verh a{pointer-events:none}
 .zhivo #verh a{padding:8px 12px}
 .zhivo #verh.stolbik{flex-direction:column-reverse;align-items:flex-end}
 .zhivo #verh.stolbik a{padding:5px 12px}
-.zhivo #konec{position:absolute;left:0;width:100%;visibility:hidden}
-.zhivo #mesta{position:sticky;top:0;overflow:clip}
+.zhivo #konec{position:fixed;left:0;top:0;width:100%;visibility:hidden}
+.zhivo #mesta{position:relative;overflow:clip}
+.zhivo #konec:not(.prishlo) a{pointer-events:none}
 .zhivo #mesta>*{opacity:0;pointer-events:none;will-change:opacity;transition:opacity .2s}
-.zhivo .prishlo #mesta>*{opacity:1;pointer-events:auto;transition:opacity .5s ease-out 1s}
-.zhivo .prishlo #mesta>#mesto{transition:opacity .25s ease-out 1.2s}
-.zhivo .prishlo #mesta>#melko{transition-delay:1.25s}
-.zhivo .sboku.prishlo #mesta>#krupno{transition-delay:1.2s}
-@media (prefers-reduced-motion:reduce){.zhivo #mesta>*{transition:none!important}}
+.zhivo .prishlo #mesta>*{opacity:1;pointer-events:auto;transition:opacity .5s ease-out .7s}
+.zhivo .prishlo #mesta>#mesto{transition:opacity .25s ease-out .9s}
+.zhivo .prishlo #mesta>#melko{transition-delay:.95s}
+.zhivo .sboku.prishlo #mesta>#krupno{transition-delay:.9s}
+@media (prefers-reduced-motion:reduce){.zhivo #mesta>*,.zhivo #verh{transition:none!important}}
 .zhivo #konec.gotov{visibility:visible}
 .zhivo #mesto{position:absolute}
 .zhivo #mesto::before{content:"";position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h);border-radius:38%}

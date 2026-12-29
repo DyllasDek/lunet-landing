@@ -12,7 +12,7 @@ const read = (...path) => readFileSync(join(HERE, ...path));
 const part = (name) => read("chasti", name).toString();
 
 // Ядро из частей с общей областью видимости: на странице и в потоке это одна и та же функция yadro.
-const PARTS = ["plashch.js", "ekran.js", "tkan.js", "risunok.js", "slova.js", "snimki.js", "okna.js", "plashchi.js", "chasy.js", "kost.js", "boy.js", "golos.js", "veshchi.js", "konec.js", "kadr.js", "serdce.js"];
+const PARTS = ["plashch.js", "ekran.js", "shagi.js", "tkan.js", "risunok.js", "slova.js", "snimki.js", "okna.js", "plashchi.js", "chasy.js", "kost.js", "boy.js", "golos.js", "veshchi.js", "konec.js", "kadr.js", "serdce.js"];
 const core = `// The flower itself: the cloth, the wheel and the drawing. It touches neither the page nor the window, only the canvas it is given,
 // so the same function runs in a worker (120 frames a second in Safari too) or, where there is none, right on the page.
 var yadro = ((MARK) => function yadro(GIVEN, post, env) {

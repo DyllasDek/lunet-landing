@@ -8,7 +8,7 @@ function beat(t) {
   if (beatLast && t - beatLast < 70) { beatGap += (t - beatLast - beatGap) * 0.1; P = beatGap > 27 && beatGap < 42 && !env.framed ? 1000 / 60 : FAST; } // a phone saving its battery gives a frame in 33 ms; a page inside another one gets them rarely as well, but the screen is as quick as ever
   beatLast = t; let d = (t - beatAt) % P; d -= P * Math.round(d / P); beatAt += d * Math.max(0.05, 1 / ++beats);
 }
-let seenP = 0, last = 0, going = false, ticket = 0, frame = 0, timer = 0, lastTurn = 0, idleSince = 0, breathing = true, frozen = false, meter = null, pinned = null, count = 0, drawnAt = 0;
+let last = 0, going = false, ticket = 0, frame = 0, timer = 0, lastTurn = 0, idleSince = 0, breathing = true, frozen = false, meter = null, count = 0, drawnAt = 0;
 const relay = new MessageChannel(), due = (id) => { if (going && id === ticket) tick(next); }; relay.port1.onmessage = (e) => due(e.data);
 function plan() { // when the next frame is due
   const id = ++ticket;
@@ -18,8 +18,11 @@ function plan() { // when the next frame is due
   next = k; const left = Math.max(next, drawnAt + APART) - clockNow(); // two frames sent almost together may arrive in the wrong order
   if (left < 1.2) relay.port2.postMessage(id); else frame = setTimeout(due, left, id);
 }
-const target = (t) => pinned !== null ? pinned : clamp((calm ? page.last : page.at(t)) / S.H, 0, S.t.F1);
-
+let ended = false;
+function see(bump = 0) { // the picture of this moment
+  now = stand(walk.leg, walk.t, bump); arrange(walk.from, walk.t);
+  const on = walk.to === S.end && (!walk.plan || walk.t > 0.36); if (on !== ended) { ended = on; post({ k: 'finale', on }); } // the words of the page come when there is room for them
+}
 function settle() { // put the cloth exactly where it belongs
   for (const c of cloaks) { pose(c, lastTurn, now.who === c.i ? now.q : 0, c.T1); c.T0.set(c.T1); c.X.set(c.T1); c.V.fill(0); }
   restless = false;
@@ -32,20 +35,10 @@ function spinStill(from, w, secs) { // let the cloth live through a steady turn 
 }
 function tick(ms) {
   const t0 = performance.now();
-  const dt = clamp(last ? (ms - last) / 1000 : (env.own ? P : 1000 / 60) / 1000, 1 / 500, 1 / 18), before = now; let goal = target(ms), moving = false, last_ = page.last / S.H;
-  const wish = goal; slide.away = false; if (slide.j >= 0 && now.act >= 0) { const x = S.t.acts[now.act], held = clamp(goal, x.b + 0.002, x.c - 0.002); slide.away = held !== goal; goal = held; last_ = clamp(last_, x.b + 0.002, x.c - 0.002); } // a thing that is just opening is let to open, then the cloak closes
-  if (finale.t > 0 && !finale.on && !calm) { const held = Math.max(goal, S.t.E - 0.28); slide.away = held !== goal; goal = held; last_ = Math.max(last_, S.t.E - 0.28); } // on the way back everybody first closes up again, or nearly so
-  const haste = Math.abs(goal - seenP); flow += ((goal - goalWas) / dt - flow) * (1 - Math.exp(-dt / 0.08)); goalWas = goal; if (slide.away) late = true; else if (haste < 0.02) late = false; // late: the cloak has waited for a thing and now makes up for it, but without a rush
-  last = ms; frameDt = dt;
-  if (calm) { seenP = 0; for (const x of S.things) if (goal >= x.start - 0.35) seenP = x.stop; if (goal >= S.t.E - 0.1) seenP = S.t.F1; }
-  else { // a spring that does not swing: it follows the scroll evenly even when the news of it are uneven, and never starts or stops with a push
-    const w = 24, n = Math.max(1, Math.ceil(dt / 0.004)), h = dt / n, most = late ? Math.max(1.1, Math.abs(flow) * 1.25) : 1e9; for (let k = 0; k < n; k++) { glide += (w * w * (goal - seenP) - 2 * w * glide) * h; glide = clamp(glide, -most, most); seenP += glide * h; }
-    if (Math.abs(goal - seenP) < 0.0004 && Math.abs(glide) < 0.01 && page.still(ms)) { seenP = pinned !== null ? pinned : clamp(last_, 0, S.t.F1); glide = 0; } else moving = true;
-  }
+  const dt = clamp(last ? (ms - last) / 1000 : (env.own ? P : 1000 / 60) / 1000, 1 / 500, 1 / 18), before = now;
+  last = ms; frameDt = dt; const moving = stride(dt);
   if (invite.t >= 0) { invite.t += dt; if (!invite.live) invite.bump *= Math.exp(-dt / 0.18); else invite.bump = nudge(invite.t); if (invite.t > 2.6 || invite.bump < 1e-4 && invite.t > 0.3) { invite.t = -1; invite.bump = 0; } }
-  const was = finale.on; finale.on = ends(seenP); if (finale.on !== was) post({ k: 'finale', on: finale.on });
-  finale.t = calm ? +finale.on : clamp(finale.t + dt / (finale.on ? finale.len : -finale.back), 0, 1); const ending = finale.t > 0 && finale.t < 1;
-  now = stand(seenP + invite.bump); const passing = choose(dt, haste, Math.abs(flow), Math.sign(flow) || 1, wish);
+  see(invite.bump / 1.13);
   if (hold && before.zone === now.zone && now.free > 0.05) wheel.turn[now.zone] = (before.turn + wheel.turn[now.zone] * before.free - now.turn) / now.free; // in the hand only the hand turns it
   if (before.zone !== now.zone) { wheel.speed = 0; wheel.home = now.zone === 1; }
   if (now.q > 0) { if (hold) { hold = null; post({ k: 'free' }); } if (hover) hover.want = 0; }
@@ -68,10 +61,10 @@ function tick(ms) {
     if (calm) guest.g = guest.want; else for (let s = 1; s <= n; s++) substep(guest, s / n, h, 0);
   } else guest.live = false;
   lastTurn = turn;
-  const alive = pass(dt, haste), busy = moving || alive || passing || ending || slide.away || clockNow() < melting || (guest.live && guest.g !== guest.want) || !!hold || wheel.speed !== 0 || wheel.home || breath.on || invite.t >= 0 || (hover && (hover.fresh > 0 || hover.want === 0)) || pace > 0.6;
+  const alive = pass(dt), busy = moving || alive || clockNow() < melting || (guest.live && guest.g !== guest.want) || !!hold || wheel.speed !== 0 || wheel.home || breath.on || invite.t >= 0 || (hover && (hover.fresh > 0 || hover.want === 0)) || pace > 0.6;
   restless = away > 2;
   if (!busy && away < 0.12) settle();
-  if (calm) calmPose(); show(ms, t0); bury(!busy || Math.abs(flow) < 0.06); tell(); if (count % 6 === 0) tend();
+  if (calm) calmPose(); show(ms, t0); bury(!walk.plan || env.strips); tell(); if (count % 6 === 0) tend();
   if (busy) plan();
   else { going = false; last = next = 0; if (meter) meter.rest(); post({ k: 'go', on: false }); if (!idleSince) idleSince = clockNow(); rest(); }
 }
@@ -80,8 +73,8 @@ function stop() { going = false; ticket++; last = next = 0; if (env.own) clearTi
 function start() { if (going || hidden) return; going = true; beats = Math.min(beats, 3); clearTimeout(timer); post({ k: 'go', on: true }); plan(); }
 function wake() { idleSince = 0; start(); }
 function rest() { // between breaths nothing is drawn at all
-  tend(true); clearTimeout(timer); if (calm || hidden || now.q > 0.55 || !breathing) return;
-  const idle = clockNow() - idleSince, call = invite.live && invite.count < 4 && now.p === 0;
+  tend(true); if (!gauged) setTimeout(() => { if (!going) gauge(); }, 300); clearTimeout(timer); if (calm || hidden || now.q > 0.55 || !breathing) return;
+  const idle = clockNow() - idleSince, call = invite.live && invite.count < 4 && !walk.to && !walk.plan;
   timer = setTimeout(() => {
     if (call) { invite.t = 0; invite.count++; } else { breath.on = true; breath.t = 0; breath.dir = -breath.dir; }
     start();
@@ -92,7 +85,6 @@ function calmPose() {
   if (!invite.live || now.p !== 0 || hold || wheel.turn[0] !== 0) return;
   lastTurn = spinStill(-0.3 - 1.2 * 2.4, 2.4, 1.2); restless = true;
 }
-let flow = 0, goalWas = 0, late = false, glide = 0;
 let told = '', could = null, landed = 0;
 function tell() { // the page only needs to know whether the flower can be taken, and where it is
   const can = canHold(); if (can === could && going && count % 8) return;
@@ -108,7 +100,7 @@ function startMeter() {
     log: [], rest() { prev = 0; if (list.length) post({ k: 'meter', list }); list = []; },
     add(ms, t0) {
       const t = performance.now(); if (prev && t0 - prev < 400) list.push([t0 - prev, t - t0]); prev = t0;
-      meter.log.push([count, ms, now.turn + wheel.turn[now.zone] * now.free, seenP, clockNow(), +(t - t0).toFixed(1), landed, now.i + (now.g ? now.g : 0), +slide.away]); landed = 0; if (meter.log.length > 6000) meter.log.shift();
+      meter.log.push([count, ms, now.turn + wheel.turn[now.zone] * now.free, +place_().toFixed(4), clockNow(), +(t - t0).toFixed(1), landed, now.i + (now.g ? now.g : 0), walk.to]); landed = 0; if (meter.log.length > 6000) meter.log.shift();
       if (list.length > 20) { post({ k: 'meter', list }); list = []; }
     },
   };
@@ -118,55 +110,58 @@ function startMeter() {
 // A canvas never changes its size: stretching its frame and changing its picture would reach the screen apart, and for a couple of frames the flower
 // would be squashed. While the window fits into the canvas the flower is just laid out anew, otherwise the page lays a new canvas over the old one.
 let wanted = null, asking = false;
-const ratioFor = (z) => Math.min(z.ratio || 1, 3, Math.sqrt(9e6 / (z.W * z.H)));
+const ratioFor = (z) => Math.min(z.ratio || 1, dense, Math.sqrt(9e6 / (z.W * z.H)));
 const fits = (z) => S && ratioFor(z) === S.dpr && Math.round(z.W * S.dpr) <= canvas.width && Math.round(z.H * S.dpr) <= canvas.height;
 function lay(m) { canvas = m.canvas; ctx = canvas.getContext('2d', { alpha: false }); }
 function begin(m) {
   lay(m); calm = m.calm; hidden = m.hidden;
-  measure(m.size); page.set(m.y); tellRoad();
-  seenP = calm ? 0 : clamp(m.y / S.H, 0, S.t.F1); if (seenP > S.t.E - 0.06) { finale.on = true; finale.edge = seenP; finale.t = 1; post({ k: 'finale', on: true }); } now = stand(seenP); choose(0, 0); lastTurn = now.turn; settle();
-  if (seenP > 0) accept();
+  measure(m.size); tellRoad(); put_(clamp(m.n, 0, S.end)); see(); lastTurn = now.turn; settle();
+  if (walk.to) accept();
   if (m.meter) startMeter();
-  if (!calm && seenP === 0) { // the first thing a visitor sees is the flower somebody has just let go of
+  if (!calm && !walk.to) { // the first thing a visitor sees is the flower somebody has just let go of
     const w = 5.2, way = travel(w), full = Math.round(way / STEP) * STEP; wheel.speed = -w; wheel.slow = way / full;
     lastTurn = wheel.turn[0] = spinStill(full + 0.8 * w, -w, 0.8);
   }
   show(clockNow(), performance.now()); wake();
 }
-const plainS = () => ({ W: S.W, H: S.H, seen: S.seen, dpr: S.dpr, tall: S.tall, m: S.m, t: S.t, k: S.k, C: S.C, near: S.near });
-function tellRoad(y = null) { post({ k: 'road', h: S.road, y, S: plainS(), end: { ...S.last.link, top: S.t.F1 * S.H } }); }
-function resize(size) {
-  wanted = size; if (!fits(size)) { if (!asking) { asking = true; post({ k: 'canvas', size, ratio: ratioFor(size) }); } return; }
-  const h = S.H, moved = size.W !== S.W || Math.abs(size.H - h) > 1, p = pinned !== null ? pinned : clamp(page.last / h, 0, S.t.F1);
-  layOut(size, moved, p);
-}
-function layOut(size, moved, p) {
-  measure(size); if (moved) { pinned = p; if (!calm) { seenP = p; glide = 0; } } // until the page has scrolled itself to the same place
-  now = stand(seenP); choose(0, 0); settle(); pass(0); show(clockNow(), performance.now());
-  tellRoad(moved ? p * S.H : null); wake();
-}
+const plainS = () => ({ W: S.W, H: S.H, seen: S.seen, dpr: S.dpr, tall: S.tall, m: S.m, end: S.end, k: S.k, C: S.C, near: S.near });
+function tellRoad() { post({ k: 'road', h: S.road, S: plainS(), end: S.last.link }); }
+function resize(size) { wanted = size; if (fits(size)) layOut(size); else if (!asking) { asking = true; post({ k: 'canvas', size, ratio: ratioFor(size) }); } }
+function layOut(size) { measure(size); const { a, b } = walk.leg; walk.leg = legOf(a, b); see(); settle(); pass(0); show(clockNow(), performance.now()); tellRoad(); wake(); }
 function renew(m) { // the new canvas is here; until its first frame the old one shows through
-  asking = false; const p = pinned !== null ? pinned : clamp(page.last / S.H, 0, S.t.F1), z = m.size; lay(m); layOut(z, true, p); post({ k: 'laid' });
+  asking = false; const z = m.size; lay(m); layOut(z); post({ k: 'laid' });
   if (wanted && (wanted.W !== z.W || wanted.H !== z.H || wanted.ratio !== z.ratio)) resize(wanted);
+}
+// How dear is one frame here? Asked once, in the first rest, on a canvas nobody sees, with the graphics card waited for. Where it takes most of the time there is
+// between two frames, the picture is drawn at two points instead of three: on a small screen it is hardly seen, and a jerk is.
+let gauged = false, dear = 0;
+function gauge(limit = 6) {
+  if (gauged || !env.own || S.dpr <= 2) return; gauged = true; const was = [canvas, ctx], c = new OffscreenCanvas(canvas.width, canvas.height); canvas = c; ctx = c.getContext('2d', { alpha: false });
+  try { let t = 0; for (let i = 0; i < 4; i++) { if (i === 1) t = performance.now(); draw(); ctx.getImageData(0, 0, 1, 1); } dear = (performance.now() - t) / 3; } finally { [canvas, ctx] = was; c.width = 1; }
+  if (dear > limit) { dense = 2; resize({ W: S.W, H: S.H, seen: S.seen, ratio: 3 }); }
 }
 // Single moments, for looking and for measuring
 const probe = {
   freeze() { frozen = true; breathing = false; invite.live = false; invite.t = -1; invite.bump = 0; breath.on = false; hover = null; wheel.speed = 0; wheel.home = false; clearTimeout(timer); if (going) { stop(); post({ k: 'go', on: false }); } },
-  still(p, turn = 0, sec) { probe.freeze(); glide = probe.flows ? 1e-9 : 0; wheel.turn = [turn, 0]; seenP = p; finale.t = p > S.t.E - 0.06 ? sec === undefined ? 1 : clamp(sec / finale.len, 0, 1) : 0; now = stand(p); slide.act = -1; choose(0, 0); setTime(sec); lastTurn = now.turn + turn * now.free; settle(); if (now.end > 0) { poseGuest(guest.T1); guest.T0.set(guest.T1); guest.X.set(guest.T1); guest.V.fill(0); } tend(true); show(clockNow(), performance.now()); },
+  still(n, turn = 0, sec) { probe.freeze(); wheel.turn = [turn, 0]; put_(n); probe.at(turn, sec); },
+  way(a, b, t, sec, from = a) { probe.freeze(); wheel.turn = [0, 0]; put_(from); walk.leg = legOf(Math.min(a, b), Math.max(a, b)); walk.from = from; walk.to = from === a ? b : a; walk.t = t; walk.plan = { left: 1 }; probe.at(0, sec); walk.plan = null; }, // a moment of a passage
+  at(turn, sec) { see(); setTime(sec); lastTurn = now.turn + turn * now.free; settle(); if (now.end > 0) { poseGuest(guest.T1); guest.T0.set(guest.T1); guest.X.set(guest.T1); guest.V.fill(0); } tend(true); show(clockNow(), performance.now()); },
   spun(w, secs = 2, stopped = 0) { probe.still(0); let a = spinStill(0, w, secs); if (stopped) { const n = Math.round(stopped * 60); for (let i = 0; i < n; i++) { for (const c of cloaks) { c.T0.set(c.T1); pose(c, a, 0, c.T1); } for (let s = 1; s <= 4; s++) { clock += 1 / 240; for (const c of cloaks) substep(c, s / 4, 1 / 240, 0); } } } restless = true; show(clockNow(), performance.now()); },
   draw() { show(clockNow(), performance.now()); },
+  gauge(limit) { gauged = false; gauge(limit); return [+dear.toFixed(1), dense]; },
+  cost(n = 10) { const t = performance.now(); for (let i = 0; i < n; i++) { draw(); ctx.getImageData(0, 0, 1, 1); } return +((performance.now() - t) / n).toFixed(1); }, // with the graphics card waited for
   wake() { frozen = false; wake(); },
   guest(g) { guest.g = guest.want = g; },
   stock() { return [...shelf.keys()].length + '/' + asked.size; },
   speed(v) { wheel.speed = v; wheel.slow = 1; wake(); },
   invited() { accept(); },
   photo() { draw(); const d = ctx.getImageData(0, 0, Math.round(S.W * S.dpr), Math.round(S.H * S.dpr)); return { w: d.width, h: d.height, data: d.data.buffer }; },
-  look() {}, flow(on) { probe.flows = on; }, // as it looks in motion
-  mid(p, i, j, t, sec) { probe.still(p, 0, sec); Object.assign(slide, { i, j, t }); arrange(S.acts[now.act]); show(clockNow(), performance.now()); }, // on the way from one thing to another
-  things() { return S.acts.map((a) => a.list.map((L) => [L.name, +L.start.toFixed(2), +L.stop.toFixed(2)])); },
-  times() { return S.things.map((L) => [L.name, L.start, L.stop, ...beatsOf(L).map((b) => [b.len, b.from, +b.t.toFixed(2), b.on])]); },
-  hole(p) { // the hole in the cloth as it is drawn: its area, its middle and its size
-    probe.still(p); if (now.act < 0) return null; const a = S.acts[now.act], h = holeNow(a, cloaks[a.who], now.q); let area = 0, x = 0, y = 0, L = 1e9, T = 1e9, R = -1e9, B = -1e9;
+  look() {},
+  things() { return S.things.map((L) => L.name); },
+  times() { return S.things.map((L) => [L.name, ...beatsOf(L).map((b) => [b.len, b.from, +b.t.toFixed(2), b.on])]); },
+  stop() { return { from: walk.from, to: walk.to, t: +walk.t.toFixed(3), goes: !!walk.plan }; },
+  hole(...way) { // the hole in the cloth as it is drawn: its area, its middle and its size
+    probe.way(...way); if (now.act < 0) return null; const a = S.acts[now.act], h = holeNow(a, cloaks[a.who], now.q); let area = 0, x = 0, y = 0, L = 1e9, T = 1e9, R = -1e9, B = -1e9;
     for (const loop of h.loops) { const P = loop.flatMap((c) => [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875].map((t) => at(c, t))); P.forEach((u, i) => { const v = P[(i + 1) % P.length], k = u[0] * v[1] - v[0] * u[1]; area += k / 2; x += (u[0] + v[0]) * k / 6; y += (u[1] + v[1]) * k / 6; L = Math.min(L, u[0]); R = Math.max(R, u[0]); T = Math.min(T, u[1]); B = Math.max(B, u[1]); }); }
     return { area: Math.abs(area), x: x / area, y: y / area, w: R - L, h: B - T, n: h.loops.length, head: cloaks[a.who].hs * S.k };
   },
@@ -174,9 +169,9 @@ const probe = {
 };
 const state = () => ({ S: plainS(), now, going, wheel: { turn: wheel.turn.slice(), speed: wheel.speed } });
 function hear(m) { // the way in
-  if (m.k === 'beat') { beat(m.t); if (pinned === null) { const news = m.y !== page.last; page.put(m.t, m.y); if (news) wake(); } }
-  else if (m.k === 'scroll') { if (m.y > 2) accept(); wake(); } // where to, the next beat says
-  else if (m.k === 'placed') { pinned = null; page.set(m.y); wake(); }
+  if (m.k === 'beat') beat(m.t);
+  else if (m.k === 'go') go(m.n);
+  else if (m.k === 'back') turnBack();
   else if (m.k === 'down') takeHand(m);
   else if (m.k === 'move') moveHand(m);
   else if (m.k === 'up' || m.k === 'cancel') letGo(m);

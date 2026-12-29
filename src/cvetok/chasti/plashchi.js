@@ -20,26 +20,18 @@ const aimAt = (x, y, r) => { const far = corner(x, y); return { cx: x, cy: y, fa
 function layActs() {
   S.things = [];
   S.acts = TOUR.map((who, n) => {
-    const A = ACTS[n], a = { n, who, ...A }; a.list = A.things.map((name, i) => { const L = { name, i, act: n, n: S.things.length, look: 0.7, ...THINGS[name].lay(WORDS.acts[n][i]) }; S.things.push(L); return L; });
-    if (!a.pleat) { const at = (L) => { const star = L.star && L.star(1); return aimAt(...(L.at || (star ? [star.x, star.y] : mid(bounds(L)))), cloaks[who].r); }; a.open = at(a.list[0]); a.shut = at(a.list[a.list.length - 1]); } else Object.assign(a, a.list[0].aim);
-    a.look = a.list.reduce((t, L) => t + L.look, 0); return a;
+    const A = ACTS[n], a = { n, who, ...A }; a.list = A.things.map((name, i) => { const L = { name, i, act: n, n: S.things.length, ...THINGS[name].lay(WORDS.acts[n][i]) }; S.things.push(L); return L; });
+    if (!a.pleat) { const at = (L) => { const star = L.star && L.star(1); return aimAt(...(L.at || (star ? [star.x, star.y] : mid(bounds(L)))), cloaks[who].r); }; for (const L of a.list) L.aim = at(L); } else Object.assign(a, a.list[0].aim);
+    return a;
   });
 }
-// The scroll only chooses the thing, the way to it goes by itself: whichever thing stood open, the needed one is cut in it at once, in both directions.
-const slide = { act: -1, i: 0, j: -1, t: 0, since: 0, pace: 1 }, SLIDE = 0.9;
-const placeOf = (L, p) => ramp(L.start + 0.02, L.stop - 0.05, p); // how far the scroll has gone along a thing: the wall and the plan go by with it
-function sought(a, p, now_) { let i = 0; a.list.forEach((L, n) => { if (n && p >= L.start + (n <= now_ ? -0.05 : 0.02)) i = n; }); return i; } // at the very border it does not waver
-function choose(dt, haste, speed = 0, dir = 1, wish = seenP) { // which thing is open now and which one is coming; returns whether something still goes on. wish: where the finger already is, the picture comes a moment later
-  if (now.act < 0) { slide.act = slide.j = -1; return false; }
-  const a = S.acts[now.act], flung = haste > 0.5, k = sought(a, flung || now.q > 0.999 ? wish : seenP, slide.act === now.act ? (slide.j < 0 ? slide.i : slide.j) : -1);
-  if (slide.act !== now.act || now.q < 0.5 || calm || flung && (slide.j < 0 ? slide.i : slide.j) !== k) Object.assign(slide, { act: now.act, i: k, j: -1, t: 0, since: 0 }); // while the cloak is closed there is nothing to pass from
-  else if (slide.j >= 0) { const J = a.list[slide.j], left = Math.max(0.02, dir > 0 ? J.stop - wish : wish - J.start), rate = k === slide.j && !slide.away ? clamp(SLIDE * speed / left, 1, 3.4) : 3.4; slide.pace += (rate - slide.pace) * Math.min(1, dt / 0.06); slide.t += dt / SLIDE * slide.pace; if (slide.t >= 1) // in a hurry it goes quicker, so that it is over before the scroll is past it
-      Object.assign(slide, { i: slide.j, j: -1, t: 0, since: 0 }); }
-  else if (k !== slide.i) { slide.since += dt; if (now.q > 0.999 && slide.since > 0.05 && (haste < 0.14 || k === (dir > 0 ? a.list.length - 1 : 0))) { slide.j = k; slide.t = 0; slide.pace = clamp(SLIDE * speed / 0.5, 1, 2.6); } } // passed quickly, the things between are not shown; but the cloak never closes over a thing that is not the last on the way
-  arrange(a); return slide.j >= 0 || k !== slide.i && now.q > 0.999;
-}
-function arrange(a) { // some ways are drawn from their end: the fight closes round the flame, the poster gives its star back
-  const { i, j } = slide, t = lerp(slide.t, soft(slide.t), 0.75), back = j >= 0 && (a.sign === 'flame' && j < i || !a.list[i].b && a.list[i].star); now.i = back ? j : i; now.j = back ? i : j; now.g = j < 0 ? 0 : back ? 1 - t : t; now.st = placeOf(a.list[now.i], seenP);
+// Between two things of one cloak the needed one is cut in the one that stood open, by the same sign, whichever way it goes. from: the stop it was left.
+function arrange(from, t) {
+  const { a, b } = walk.leg, A = S.stops[a], B = S.stops[b]; if (now.act < 0) return; const L = S.acts[now.act].list;
+  if (a !== b && A.act === B.act && t > 0 && t < 1) { // some ways are drawn from their end: the fight closes round the flame, the poster gives its star back
+    const i = from === a ? A.i : B.i, j = from === a ? B.i : A.i, g = from === a ? t : 1 - t, back = S.acts[now.act].sign === 'flame' && j < i || !L[i].b && L[i].star; now.i = back ? j : i; now.j = back ? i : j; now.g = back ? 1 - g : g;
+  } else if (A.act === B.act) now.i = t < 1 ? A.i : B.i;
+  now.st = went(L[now.i]);
 }
 
 // ─── the hole ──────────────────────────────────────────────────────────────
@@ -75,20 +67,20 @@ const HOLES = {
 // ─── drawing of an open cloak ──────────────────────────────────────────────
 function say(L, e) { if (L.t && e > 0) speak(L.t, e, L.from, L.edge); }
 const holeNow = (a, c, q) => { const m = ramp(0.42, 1, q); return a.pleat ? { loops: slitOf(c, a, ramp(0.56, 1, q)) } : HOLES[a.sign](a, smooth(0.06, 1, m), place(S.C[0] + c.hx * S.k, S.C[1] + c.hy * S.k, c.hs * S.k), now, m); };
-// An open cloak is never quite still under the finger: what lies in it goes by a little, a twentieth of the scroll, and so nothing stands dead and then breaks away.
-const goes = (L) => { const A = S.acts[L.act].list, first = L === A[0], last = L === A[A.length - 1]; return S.H * 0.06 * ((L.start + L.stop) / 2 - clamp(seenP, L.start - +first, L.stop + +last)); }; // it is already on its way while the cloak opens, and still while it closes
-const drift = (a) => { const { i, j, g } = now, d = g ? lerp(goes(a.list[i]), goes(a.list[j]), smooth(0, 1, g)) : goes(a.list[i]); return glide ? d : Math.round(d * S.dpr) / S.dpr; }; // by whole points only at rest, there the picture must be sharp
+// What lies in a cloak goes by a little while the cloak opens or closes, so nothing stands dead and then breaks away.
+const goes = (L) => { const { a, b } = walk.leg; return a === b ? 0 : S.H * 0.06 * (L.n + 1 === b ? 1 - walk.t : L.n + 1 === a ? -walk.t : 0); };
+const drift = (a) => { const { i, j, g } = now, d = g ? lerp(goes(a.list[i]), goes(a.list[j]), smooth(0, 1, g)) : goes(a.list[i]); return walk.plan ? d : Math.round(d * S.dpr) / S.dpr; }; // by whole points only at rest, there the picture must be sharp
 function drawAct(a, c, q) {
   if (a.pleat) return drawPleat(a, c, q);
   const m = ramp(0.42, 1, q), { i, j, g } = now, I = a.list[i], J = a.list[j], cloth = c.colour, hole = holeNow(a, c, q), opened = smooth(0.5, 1, m);
   if (now.covered) { if (!hole.open) { ctx.fillStyle = cloth; ctx.fillRect(0, 0, S.W + 2, canvas.height / S.dpr); } } else drawHead(c, true);
   ctx.save(); ctx.translate(0, drift(a) * smooth(0, 1, m));
   for (const L of [I, J]) if (L && THINGS[L.name].under) { // printed on the cloth: it goes away and comes back together with it, growing small in the middle of the head
-    ctx.save(); if (!g && q < 1) { const [cx, cy] = a.shut.cx === undefined ? mid(L.b) : [a.shut.cx, a.shut.cy], f = c.hs * S.k / (a.shut.big * S.whole.k); ctx.globalAlpha *= smooth(0.42, 0.6, q); ctx.translate(S.C[0] + c.hx * S.k, S.C[1] + c.hy * S.k); ctx.scale(f, f); ctx.translate(-cx, -cy); }
+    ctx.save(); if (!g && q < 1) { const { cx, cy, big } = L.aim, f = c.hs * S.k / (big * S.whole.k); ctx.globalAlpha *= smooth(0.42, 0.6, q); ctx.translate(S.C[0] + c.hx * S.k, S.C[1] + c.hy * S.k); ctx.scale(f, f); ctx.translate(-cx, -cy); }
     THINGS[L.name].under(L, ev(L), 1, g ? spread(hole.loops) : null, g < 0.5 && I.t ? I.t.y + (1 - soft(1 - ramp(0, 0.5, g))) * (S.H - I.t.y + 8) - 6 : undefined); ctx.restore();
   }
   if (!hole.open) { say(I, g ? 1 - ramp(0, 0.5, g) : ramp(I.from === 'left' || I.from === 'right' ? 0.6 : 0.36, 1, m)); if (g) say(J, ramp(J.from === 'right' || J.from === 'left' ? 0.66 : 0.4, 1, g)); }
-  const light = hole.light === undefined ? smooth(0, 0.34, m) : hole.light, at_ = (L) => placeOf(L, seenP), show = (n) => THINGS[a.list[n].name].draw(a.list[n], at_(a.list[n]), c);
+  const light = hole.light === undefined ? smooth(0, 0.34, m) : hole.light, at_ = (L) => went(L), show = (n) => THINGS[a.list[n].name].draw(a.list[n], at_(a.list[n]), c);
   const content = () => { if (hole.show < 0) return; show(hole.show); if (hole.next >= 0) { ctx.save(); sea(hole.over); ctx.clip(); if (a.sign === 'flame') { ctx.fillStyle = NIGHT; ctx.fillRect(0, -60, S.W + 2, canvas.height / S.dpr + 120); } show(hole.next); ctx.restore(); } };
   if (hole.open) { ctx.fillStyle = NIGHT; ctx.fillRect(0, -60, S.W + 2, canvas.height / S.dpr + 120); content(); } else pane(hole.loops, content, m > 0.4 ? cloth : null, light);
   const more = (L, on) => { if (L && on > 0 && THINGS[L.name].more) THINGS[L.name].more(L, at_(L), on, cloth, a); };

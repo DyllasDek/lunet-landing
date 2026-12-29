@@ -1,10 +1,10 @@
-let S = null; // everything that depends on the window
+let S = null, dense = 3; // everything that depends on the window; how many points of the screen to one of the page at most
 // The page goes round the whole table, one step at a time: the lilac one stands at the top first, then the ring, the leaf, the wave, the flame
-// and the lilac one again. Everybody who comes to the top opens. In window heights: open, look, close.
-const TOUR = [1, 2, 3, 4, 0], PACE = { first: 0.28, open: 0.85, close: 0.85, last: 1.2, end: 0.6 }; // a cloak closes exactly as it opens: the way up is the way down, backwards
+// and the lilac one again. Everybody who comes to the top opens.
+const TOUR = [1, 2, 3, 4, 0], MOONS = [0, 0.26, 0.44, 0.62, 0.8, 1];
 const REACH = 350; // how far from the centre a turning cloak gets, in its own units
 function measure({ W, H, seen, ratio }) {
-  const dpr = Math.min(ratio || 1, 3, Math.sqrt(9e6 / (W * H)));
+  const dpr = Math.min(ratio || 1, dense, Math.sqrt(9e6 / (W * H)));
   const tall = H > W * 1.05, m = tall ? clamp(W * 0.062, 20, 56) : clamp(H * 0.05, 28, 60), title = titleBox(W, H, m, tall);
   // First screen: the flower is bigger than the window, there is more to turn and to scroll to. But no turning cloak ever comes over the words.
   let near, whole;
@@ -18,35 +18,33 @@ function measure({ W, H, seen, ratio }) {
   S = { W, H, seen, dpr, tall, m, near, whole, title, k: near.k, C: near.C, step: tall ? 0.13 : 0.23 };
   layActs();
   S.last = lastScreen();
-  let t = PACE.first; S.t = { acts: [] };
-  for (const n of TOUR.keys()) { const a = t, b = a + PACE.open, c = b + S.acts[n].look, d = c + (n === TOUR.length - 1 ? PACE.last : PACE.close); S.t.acts.push({ a, b, c, d }); let at = b; for (const L of S.acts[n].list) { L.start = at; L.stop = at + L.look * 0.98; at += L.look; L.till = at; } t = d; }
-  S.t.E = t; S.t.F1 = t + PACE.end; S.road = Math.round(S.t.F1 * H + H);
+  S.stops = [{ act: -1, i: 0, turn: 0, moon: 0 }, ...S.things.map((L) => ({ act: L.act, i: L.i, turn: -STEP * (L.act + 1), moon: MOONS[L.act] })), { act: -1, i: 0, turn: -STEP * TOUR.length, moon: MOONS[TOUR.length - 1] }];
+  S.end = S.stops.length - 1; S.road = S.stops.length * H;
 }
 
-// Where everything stands at a point of the scroll. Pure: the same point always gives the same picture.
-// The very end goes by itself: once the whole circle is seen again, everybody moves up, the moon fills, the empty place is drawn. t: 0…1.
-const finale = { t: 0, on: false, len: 1.6, back: 0.55, edge: 0 };
-function ends(p) { // whether it should be on: it answers to where the scroll has turned, and does not waver
-  const { E, F1 } = S.t; if (finale.on) { finale.edge = Math.max(finale.edge, p); return p > E - 0.06 && p > finale.edge - 0.12; }
-  finale.edge = p < E - 0.06 ? E - 0.18 : Math.min(finale.edge, p); if (p > E - 0.06 && p > finale.edge + 0.12 || p > F1 - 0.03) { finale.edge = p; return true; } return false;
-}
-const MOONS = [0, 0.26, 0.44, 0.62, 0.8, 1];
-function stand(p) {
-  const t = S.t, A = t.acts, first = lean(ramp(0, A[0].a + 0.4, p));
-  let who = -1, q = 0, act = -1, turn = 0, moon = 0, aim = null;
-  A.forEach((x, n) => {
-    if (p > x.a && p < x.d) { act = n; who = S.acts[n].who; q = p < x.b ? ramp(x.a, x.b, p) : 1 - ramp(x.c, x.d, p); const a = S.acts[n]; aim = a.pleat ? a : p < (x.b + x.c) / 2 ? a.open : a.shut; }
-    turn -= STEP * lean(n ? ramp(A[n - 1].d - 0.4, x.a + 0.4, p) : ramp(0, x.a + 0.4, p)); // the next one is on the way while the last one is still going back
-    moon += (MOONS[n + 1] - MOONS[n]) * (n < A.length - 1 ? smooth(x.d - 0.4, x.d + 0.3, p) : soft(finale.t));
-  });
-  const end = soft(finale.t) * (1 - smooth(0.02, 0.5, q)), cam = (a, b, e) => { S.k = lerp(a.k, b.k, e); S.C = [lerp(a.C[0], b.C[0], e), lerp(a.C[1], b.C[1], e)]; };
-  if (end > 0) cam(S.whole, S.last, end); else cam(S.near, S.whole, first);
+// Where everything stands at a moment t (0…1) of the passage from the stop a to the stop b, a < b. Pure: the way back is the same way backwards.
+const RHYTHM = { // when it happens: the one closes, the wheel turns, the moon grows, the next one opens, the end comes
+  first: { open: [0.25, 1], turn: [0, 0.6], moon: [0, 1] }, next: { shut: [0, 0.5], open: [0.5, 1], turn: [0.265, 0.735], moon: [0.265, 0.676] },
+  last: { shut: [0, 0.46], turn: [0.2, 0.6], moon: [0.2, 0.6], end: [0.36, 1] }, over: { turn: [0, 0.6], moon: [0, 0.6], end: [0.1, 1] },
+};
+const legOf = (a, b) => { const A = S.stops[a], B = S.stops[b]; return { a, b, ta: A.turn, tb: b - a > 1 ? A.turn + wrap(B.turn - A.turn) : B.turn, beat: a === 0 ? (b === S.end ? RHYTHM.over : RHYTHM.first) : b === S.end ? RHYTHM.last : RHYTHM.next }; }; // to a far stop the wheel goes the short way round
+const turnAt = (leg, t) => S.stops[leg.a].act >= 0 && S.stops[leg.a].act === S.stops[leg.b].act ? leg.ta : lerp(leg.ta, leg.tb, lean(ramp(...leg.beat.turn, t)));
+function stand(leg, t, bump = 0) {
+  const A = S.stops[leg.a], B = S.stops[leg.b], same = A.act >= 0 && A.act === B.act, z = leg.beat, turn = turnAt(leg, t + bump);
+  let act = -1, i = 0, q = 0, moon = A.moon, end = 0; const first = leg.a ? 1 : lean(ramp(...z.turn, t + bump)); // the table is looked at as a whole
+  if (same) { act = A.act; i = A.i; q = 1; } else {
+    if (A.act >= 0 && t < z.shut[1]) { act = A.act; i = A.i; q = 1 - ramp(...z.shut, t); } else if (B.act >= 0 && t + bump > z.open[0]) { act = B.act; i = B.i; q = ramp(...z.open, t + bump); }
+    moon = lerp(A.moon, B.moon, smooth(...z.moon, t)); if (z.end) { const e = smooth(...z.end, t); moon = lerp(moon, 1, e); end = e * (1 - smooth(0.02, 0.5, q)); }
+  }
+  const who = act < 0 ? -1 : S.acts[act].who, aim = act < 0 ? null : S.acts[act].pleat ? S.acts[act] : S.acts[act].list[i].aim, near = leg.a ? S.whole : S.near;
+  const cam = (a, b, e) => { S.k = lerp(a.k, b.k, e); S.C = [lerp(a.C[0], b.C[0], e), lerp(a.C[1], b.C[1], e)]; }; cam(near, S.whole, first); if (end > 0) cam({ k: S.k, C: S.C }, S.last, end);
   const a = act < 0 ? null : S.acts[act], wider = 1 + 0.2 * end, L = q > 0 ? lead(cloaks[who], q, a, aim, wider) : null, hub = { x: 0, y: 0, s: 1 };
   if (L) { // everybody comes nearer together with the one who opens: the table is approached, nobody hides
     const g = turn + who * STEP + S.last.shift[who] * end, cs = Math.cos(g), sn = Math.sin(g), dx = L.x - L.s * cloaks[who].headUp[0] * wider, dy = L.y - L.s * cloaks[who].headUp[1] * wider;
     hub.x = dx * cs - dy * sn; hub.y = dx * sn + dy * cs; hub.s = L.s;
   }
-  return { p, act, who, q, L, hub, i: 0, j: -1, st: 0, g: 0, turn, moon, end, zone: 0, free: 1 - smooth(0, 0.6, p), covered: !!L && (a.pleat ? q > 0.74 : cloaks[who].r * L.s * S.k > aim.far * 1.02) };
+  const p = leg.a ? 1 + t : (t + bump) * 1.13;
+  return { p, act, who, q, L, hub, i, j: -1, st: 0, g: 0, turn, moon, end, zone: 0, free: leg.a ? 0 : 1 - smooth(0, 0.6, p), covered: !!L && (a.pleat ? q > 0.74 : cloaks[who].r * L.s * S.k > aim.far * 1.02) };
 }
 
 // ─── the cloak that opens ──────────────────────────────────────────────────

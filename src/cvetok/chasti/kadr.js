@@ -1,5 +1,5 @@
 // The strips a phone browser keeps above and below the page take the colour of what lies next to them.
-// The page repaints itself for that, so it is asked to only when the scroll rests: in the middle of a movement a frame would be lost.
+// The page repaints itself for that and may lose a frame, so where there are no such strips it is asked to only when the page stands.
 let ground = NIGHT, soil = NIGHT;
 function paintGround(colour) { soil = colour; }
 function bury(rests) { if (rests && soil !== ground) { ground = soil; post({ k: 'ground', colour: ground }); } }
@@ -47,5 +47,5 @@ function draw() {
     for (const i of order) if (!big || i !== big.i) drawHead(cloaks[i]); // the one that opens draws its own
   }
   if (big) { drawAct(a, big, now.q); if (a.pleat) drawHead(big); }
-  if (!now.covered) drawTitle((seenP + invite.bump * 0.13) * H);
+  if (!now.covered) drawTitle(walk.leg.a ? 2 * H : (walk.t * 1.13 + invite.bump * 0.13) * H);
 }

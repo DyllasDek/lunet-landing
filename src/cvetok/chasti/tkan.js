@@ -132,13 +132,13 @@ const invite = { live: true, t: -1, wait: 0, bump: 0, count: 0 };
 const nudge = (t) => 0.3 * smooth(0, 0.75, t) * (1 - smooth(0.95, 2.5, t));
 function accept() { if (invite.live) { invite.live = false; if (invite.t < 0) invite.bump = 0; } }
 
-// ─── hand and scroll between their news ────────────────────────────────────
-// The page hears of the hand and of the scroll 60 to 120 times a second and unevenly, the picture moves 120 times and evenly.
+// ─── the hand between its news ─────────────────────────────────────────────
+// The page hears of the hand 60 to 120 times a second and unevenly, the picture moves 120 times and evenly.
 // So between two news the last movement is carried on, and when the next one differs a little, the difference melts in a few frames.
 // `early` ms are added on top: that much of the way from here to the glass is made up for.
 const CARRY = { look: [30, 2.6], cap: [1.35, 2], doubt: [1.7, 2.9], melt: 11, brake: [0.8, 0.98], leap: 4, rest: 70, lead: 0.026, low: 2.5 }; // in ms or in shares of the usual pause between news
 function follower(ahead) { let early = ahead; // the faster the hand, the less is promised in advance: 1.5 degrees and no more, a sudden stop must not carry the flower past it
-  const s = [], past = []; let z = 0, t0 = 0, v = 0, miss = 0, seen = 0, dirty = false, shown = 0, pace = 0, gap = 12, moved = -1e9, rare = 12, slow = false, was_ = false;
+  const s = []; let z = 0, t0 = 0, v = 0, miss = 0, seen = 0, dirty = false, shown = 0, pace = 0, gap = 12;
   const reach = () => gap * CARRY.cap[0] + CARRY.cap[1] + early, guess = (t) => {
     const a = t - t0; if (a <= 0) return z + v * a;
     return z + v * Math.min(a, reach()) * (1 - smooth(gap * CARRY.doubt[0] + early, gap * CARRY.doubt[1] + early, a));
@@ -147,10 +147,8 @@ function follower(ahead) { let early = ahead; // the faster the hand, the less i
     get last() { return z; },
     put(t, value) {
       const n0 = s.length; if (n0 && t <= s[n0 - 1][0]) { if (value === z) return; t = s[n0 - 1][0] + 0.5; }
-      if (n0 && !ahead && t - t0 < 180) { rare += (t - t0 - rare) * 0.3; slow = rare > (slow ? 26 : 34); } // inside another page a frame may come once in 50 ms
       if (n0 && t - t0 < 40) gap = clamp(gap + (t - t0 - gap) * 0.2, 7, 20);
       dirty = true;
-      if (!ahead) { past.push([t, value]); if (past.length > 8) past.shift(); }
       s.push([t, value]); while (s.length > 2 && t - s[1][0] >= Math.max(CARRY.look[0], gap * CARRY.look[1])) s.shift();
       const n = s.length; let a = 0, b = 0, c = 0, d = 0; for (const [x, y] of s) { a += x - t; b += y; } a /= n; b /= n;
       for (const [x, y] of s) { c += (x - t - a) * (y - b); d += (x - t - a) ** 2; }
@@ -161,27 +159,17 @@ function follower(ahead) { let early = ahead; // the faster the hand, the less i
         const e = s[n - 2], was = (e[1] - s[0][1]) / Math.max(1, e[0] - s[0][0]), leap = (value - e[1]) / Math.max(1, t - e[0]);
         if (leap) v *= Math.min(1, CARRY.leap * Math.abs(was / leap)); // and a leap, like the End key, is not a movement to be carried on
       } else v = 0;
-      if (value !== z) moved = t;
-      z = value; t0 = t; if (ahead) early = Math.min(early + 0.25, clamp(CARRY.lead / Math.abs(v || 1e-9) - 5.5, CARRY.low, ahead));
+      z = value; t0 = t; early = Math.min(early + 0.25, clamp(CARRY.lead / Math.abs(v || 1e-9) - 5.5, CARRY.low, ahead));
     },
     at(t) {
-      if (slow && past.length > 1) { // rare news are not guessed: the way is gone a little later, evenly, along what is already known
-        const back = t - rare * 1.25, n = past.length; let i = n - 1; while (i > 0 && past[i - 1][0] > back) i--; const [b, y] = past[i], [a, x] = past[Math.max(0, i - 1)], w = past[Math.max(0, i - 2)], u = past[Math.min(n - 1, i + 1)], h = b - a || 1, k = clamp((back - a) / h, 0, 1);
-        const va = (y - w[1]) / Math.max(1, b - w[0]) * h, vb = (u[1] - x) / Math.max(1, u[0] - a) * h, goal = back >= past[n - 1][0] ? z : x + (y - x) * (3 * k * k - 2 * k ** 3) + va * (k - 2 * k * k + k ** 3) + vb * (k ** 3 - k * k);
-        if (!was_) miss = shown - goal; was_ = true; miss *= Math.exp(-Math.max(0, t - seen) / 30); seen = t; dirty = false; pace = 0; return shown = goal + miss;
-      }
-      was_ = false;
       t += early; const dt = Math.max(0, t - seen), melt = Math.exp(-dt / CARRY.melt); seen = t;
       if (dirty) { miss = s.length > 1 ? shown + pace * dt + miss * (melt - 1) - guess(t) : 0; dirty = false; } else miss *= melt;
       if (Math.abs(miss) < 1e-6) miss = 0;
       pace = t - t0 < reach() ? v : 0; return shown = guess(t) + miss;
     },
     moving(t) { return t - t0 < gap * 1.5 + early; },
-    still(t) { return t - moved > (slow ? Math.max(CARRY.rest, rare * 1.4) : CARRY.rest) && Math.abs(miss) < CARRY.rest / 1000; },
-    set(value) { s.length = past.length = 0; z = value; v = miss = pace = 0; shown = value; t0 = moved = -1e9; dirty = false; },
   };
 }
-const page = follower(0); // where the page is scrolled to, in pixels
 
 // ─── hand ──────────────────────────────────────────────────────────────────
 const EARLY = 7;
