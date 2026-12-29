@@ -20,7 +20,8 @@ const THINGS = {
       if (S.tall) {
         top = 0.185; a.t = topWords(text); const y = a.t.y + a.t.h + cap * 0.7, w = Math.min(W - 2 * m, (seen - y - m * 0.8) / 1.28);
         a.b = box((W - w) / 2, y, w, Math.min(w * (long - top * long), seen - y - m * 0.8), Math.min(30, w * 0.075)); a.from = 'below'; a.edge = y;
-        const kd = tallOf('kd'), ch = Math.min(w * 0.86 * kd, w * 0.6), cw = ch / kd; a.card = box(a.b.x + w - cw - w * 0.045, a.b.y + Math.min(a.b.h - ch - w * 0.045, w * 0.86), cw, ch, ch * 0.081);
+        const kd = tallOf('kd'), low_ = (h) => Math.min(a.b.h - h - w * 0.045, w * 0.86); let ch = Math.min(w * 0.86 * kd, w * 0.6); if (low_(ch) < w * 0.83) ch = w * 0.72 * kd; // in a low window the card stands beside the number, or it would lie on it
+        const cw = ch / kd; a.card = box(a.b.x + w - cw - w * 0.045, a.b.y + low_(ch), cw, ch, ch * 0.081);
       } else {
         const h = Math.min(H - 2 * m, 960), w = h / long, x = Math.min(Math.max(m + cap * 9.6 + w, W * 0.9), W - m) - w;
         a.b = box(x, (H - h) / 2, w, h, Math.min(30, w * 0.075)); a.t = words(text, { x: m, w: x - 2 * m, bottom: a.b.y + h, max: cap, small: low }); a.from = 'right'; a.edge = x;
