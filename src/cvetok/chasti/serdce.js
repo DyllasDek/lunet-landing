@@ -61,7 +61,7 @@ function tick(ms) {
     if (calm) guest.g = guest.want; else for (let s = 1; s <= n; s++) substep(guest, s / n, h, 0);
   } else guest.live = false;
   lastTurn = turn;
-  const alive = pass(dt), busy = moving || alive || clockNow() < melting || (guest.live && guest.g !== guest.want) || !!hold || wheel.speed !== 0 || wheel.home || breath.on || invite.t >= 0 || (hover && (hover.fresh > 0 || hover.want === 0)) || pace > 0.6;
+  const alive = pass(dt); tellPlay(); const busy = moving || alive || clockNow() < melting || (guest.live && guest.g !== guest.want) || !!hold || wheel.speed !== 0 || wheel.home || breath.on || invite.t >= 0 || (hover && (hover.fresh > 0 || hover.want === 0)) || pace > 0.6;
   restless = away > 2;
   if (!busy && away < 0.12) settle();
   if (calm) calmPose(); show(ms, t0); bury(!walk.plan || env.strips); tell(); if (count % 6 === 0) tend();
@@ -174,6 +174,7 @@ function hear(m) { // the way in
   if (m.k === 'beat') beat(m.t);
   else if (m.k === 'go') go(m.n);
   else if (m.k === 'back') turnBack();
+  else if (m.k === 'skoree') { hurried = true; wake(); }
   else if (m.k === 'down') takeHand(m);
   else if (m.k === 'move') moveHand(m);
   else if (m.k === 'up' || m.k === 'cancel') letGo(m);

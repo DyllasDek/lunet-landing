@@ -7,10 +7,15 @@ const beatsOf = (L) => L.beats || (L.beats = (THINGS[L.name].beats || []).map((b
 const visible = (L) => now.act === L.act && now.q > 0.42 && (now.i === L.i || now.g > 0 && now.j === L.i);
 const went = (L) => THINGS[L.name].way ? L.gone || 0 : 0.5;
 const place_ = () => walk.leg.a + walk.t * (walk.leg.b - walk.leg.a); // on the whole way: a whole number is a stop
+// While something happens on a screen a gesture further does not turn the page, it only brings the thing to its end quickly: nobody is carried away by a chance touch.
+const HURRY = 6; let hurried = false, haste = 1, played = false;
+function playing() { const L = !walk.plan && !calm && S.things[walk.to - 1]; return !!L && (!!THINGS[L.name].way && (L.gone || 0) < 1 || beatsOf(L).some((b) => b.t < b.len)); }
+function tellPlay() { const on = playing(); if (!on) hurried = false; if (on !== played) { played = on; post({ k: 'igra', on }); } }
 function pass(dt) { // returns whether anything still goes on
+  haste = hurried ? Math.min(HURRY, haste + dt * 20) : 1; const own = walk.plan ? -1 : walk.to - 1, plain = dt;
   let going = false; const stands = !walk.plan || walk.plan.left < 0.08;
   for (const L of S.things) {
-    const seen = visible(L), here = seen && now.i === L.i && !now.g || walk.to === L.n + 1 && seen, way = THINGS[L.name].way;
+    dt = L.n === own ? plain * haste : plain; const seen = visible(L), here = seen && now.i === L.i && !now.g || walk.to === L.n + 1 && seen, way = THINGS[L.name].way;
     if (way) { const was = L.gone || 0; L.gone = !seen ? 0 : calm ? 1 : here && stands || was > 0 ? Math.min(1, was + dt / way / EASY) : 0; if (L.gone !== was) going = true; if (L.i === now.i && L.act === now.act) now.st = L.gone; }
     for (const b of beatsOf(L)) {
       if (!seen) { b.on = !!b.kept && place_() > L.n + 1; b.t = b.on ? b.len : 0; b.hush = 0; continue; } // seen anew, it begins anew; what is kept is whole when one comes back to it from below

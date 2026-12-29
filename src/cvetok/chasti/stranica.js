@@ -45,14 +45,15 @@ for (const [name, on] of [['pointerenter', true], ['pointerleave', false], ['foc
 // The page is a row of stops, a window's height each. One gesture is one step, however strong it is: while the passage goes, gestures the same way are not counted
 // and not kept for later, and the next one is heard a moment after the page has come to rest. A gesture back in the middle turns the passage round.
 // The browser's own scroll only follows, when all is still (a scroll under a finger confuses the finger): it keeps the place for a reload, for the bar at the side and for those who listen to the page.
-const PAUSE = 260; let at = 0, was = 0, way = 0, goes = false, after = 0, wished = null, mine = -1, idle = 0, finger = null;
+const PAUSE = 260; let at = 0, was = 0, way = 0, goes = false, after = 0, wished = null, mine = -1, idle = 0, finger = null, plays = false, hurryAt = 0, still = 0; const LOOK = 500; // the time to look at how it ended
 const note = 'lunet:' + location.pathname, noted = () => { const [n] = performance.getEntriesByType('navigation'); try { return n && n.type !== 'navigate' && +sessionStorage.getItem(note) || 0; } catch { return 0; } }; // only for coming back to the same page
 const settleScroll = () => { if (!S || goes || finger) return; if (strips) { try { sessionStorage.setItem(note, at); } catch {} if (window.scrollY && !zoomed()) window.scrollTo(0, 0); return; } mine = Math.round(at * S.H); if (Math.abs(window.scrollY - mine) > 1) window.scrollTo(0, mine); };
-function leave(n) { was = at; way = Math.sign(n - at); at = n; goes = true; root.classList.toggle('dalshe', at > 0); send({ k: 'go', n }); beat(); }
+function leave(n) { plays = false; hurryAt = still = 0; was = at; way = Math.sign(n - at); at = n; goes = true; root.classList.toggle('dalshe', at > 0); send({ k: 'go', n }); beat(); }
 function step(d) { // returns whether it was heard
   if (!S || !send) return false;
   if (goes) { if (d === way) return false; [at, was, way] = [was, at, -way]; wished = null; root.classList.toggle('dalshe', at > 0); send({ k: 'back' }); return true; }
-  if (d === way && performance.now() < after || at + d < 0 || at + d > S.end) return false; leave(at + d); return true;
+  const t = performance.now(); if (d > 0 && at < S.end && (t < still || plays && !(hurryAt && t - hurryAt > 3500))) { if (t >= still && !hurryAt) { hurryAt = t; send({ k: 'skoree' }); } return true; } // what happens on the screen is brought to its end first
+  if (d === way && t < after || at + d < 0 || at + d > S.end) return false; leave(at + d); return true;
 }
 function goTo(n) { n = Math.min(S.end, Math.max(0, n)); if (goes) wished = n; else if (n !== at) leave(n); else settleScroll(); } // far at once: the shortest way there
 function stands(n) { at = n; goes = false; after = performance.now() + PAUSE; root.classList.toggle('dalshe', at > 0); const w = wished; wished = null; if (w !== null && w !== n) leave(w); else settleScroll(); }
@@ -141,6 +142,7 @@ function hear(m) {
   else if (m.k === 'ground') { root.style.backgroundColor = document.body.style.backgroundColor = m.colour; theme.content = m.colour; }
   else if (m.k === 'road') { S = m.S; if (!strips) road.style.height = m.h + 'px'; place(m); settleScroll(); }
   else if (m.k === 'stoit') stands(m.n);
+  else if (m.k === 'igra') { if (plays && !m.on && !goes) still = performance.now() + LOOK; plays = m.on; hurryAt = 0; }
   else if (m.k === 'want') { if (chef) chef.want(m); else early.push(m.key); }
   else if (m.k === 'finale') { last = m.on; arrive(); }
   else if (m.k === 'canvas') { const was = canvas; old.push(was); canvas = lay(m.size, m.ratio, 1.2); const cv = hand(canvas); send({ k: 'canvas', canvas: cv, size: m.size }, cv === canvas ? [] : [cv]); }
