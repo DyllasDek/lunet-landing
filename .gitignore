@@ -13,6 +13,10 @@
 # testing
 /coverage
 
+# made by src/cvetok/sobrat.mjs before every build
+/public/cvetok/
+/src/cvetok/faily.json
+
 # next.js
 /.next/
 /out/

@@ -1,180 +1,136 @@
-/** Desktop copy (d) with a shorter mobile variant (m). */
-export type Responsive = { d: string; m: string };
+/** One thing in an open cloak: big words, small words and either a description of the picture or a list of short lines. */
+export type Thing = { big: string; small: string; alt?: string; list?: string[] };
 
-export type Item = { title: string } & Responsive;
-
-const en = {
-  meta: {
-    title: "Lunet — character sheet and game table for TTRPGs",
-    ogTitle: "Lunet — less math, more play",
-    description:
-      "Lunet does the math on your character sheet and gives the GM a session console: party, maps, video, music and the table log in one tab. D&D 5e, PbtA and your own rules.",
-    ogLocale: "en_US",
-  },
-  images: {
-    sheetSession: "/images/en/sheet-session.png",
-    console: "/images/en/console.png",
-    phoneSheet: "/images/en/phone-sheet.png",
-    phoneShow: "/images/en/phone-show.png",
-  },
-  nav: {
-    players: "For players",
-    masters: "For GMs",
-    rules: "Rules",
-    start: "Get started",
-    login: "Log in",
-    language: "Language",
-  },
-  telegram: "Log in with Telegram",
-  hero: {
-    badge: "Character sheet & game table for TTRPGs",
-    title: ["Less math.", "More play."],
-    lead: {
-      d: "Lunet does the math on your character sheet and gives the GM a session console: party, maps, video, music and the table log, all in one tab. D&D 5e, PbtA and your own rules.",
-      m: "Lunet does the math on your character sheet and gives the GM a session console: party, maps, video, music and the table log, all in one tab.",
-    },
-    look: "See it in action",
-    note: { d: "Runs in the browser, nothing to install · phone, tablet, laptop", m: "Runs in the browser, nothing to install" },
-    imageAlt: "Players at the table with Lunet character sheets",
-    roll: { label: "CHECK · MEDICINE", formula: "1d20 + 2" },
-    nowPlaying: { label: "NOW PLAYING", track: "Rain over Elsvir" },
-  },
-  preview: {
-    imageAlt: "Character sheet with the session column in Lunet",
-    notes: [
-      { title: "Your sheet, your layout", text: "Tiles, tabs and tiles you build yourself. The same sheet at home and at the table." },
-      {
-        title: "The session, right alongside",
-        text: "What the GM is showing, chat, the table log, the party and sound. Collapse it and the sheet goes full screen.",
-      },
-      {
-        title: "Shown to everyone, instantly",
-        text: "A map or a clip appears on every player's screen the same second. Videos play in sync.",
-      },
-    ],
-  },
-  players: {
-    eyebrow: "For players",
-    title: "A sheet that does the math",
-    lead: {
-      d: "The GM calls for a Medicine check — you tap the line and everything is already counted: proficiency, poison, an ally's Bless.",
-      m: "The GM calls for a Medicine check — tap the line and everything is already counted.",
-    },
-    phoneSheetAlt: "Character sheet on a phone",
-    phoneShowAlt: "GM handout on a phone",
-    features: {
-      roll: {
-        title: "Tap to roll",
-        d: "Checks, saves, attacks and spells roll straight from the sheet. Advantage, disadvantage and conditions are handled for you.",
-        m: "Checks, attacks and spells roll from the sheet, conditions included.",
-      },
-      breakdown: {
-        title: "Where does this number come from?",
-        d: "Tap any number to see the whole chain: base, bonuses, conditions, source — and what your GM changed for this table.",
-        m: "Tap any number to see every bonus, condition and table change.",
-      },
-      levelUp: {
-        title: "Level up step by step",
-        d: "Hit points, new features, subclass and ability choices, with a before → after summary. Multiclassing, milestone leveling and one tap to undo.",
-        m: "Guided level-ups, multiclassing and milestones, undone in one tap.",
-      },
-      layout: {
-        title: "A sheet that fits you",
-        d: "Tiles, tabs, your own tiles and actions built from blocks. Your layout comes with you to the table.",
-        m: "Tiles, tabs, your own tiles and actions — same layout at the table.",
-      },
-      offline: {
-        title: "Works offline",
-        d: "Phone, tablet, laptop. Loads fast even on mobile data, and once loaded it keeps working without a connection.",
-        m: "Loads once, then keeps working without a connection.",
-      },
-    } satisfies Record<string, Item>,
-  },
-  rules: {
-    eyebrow: "Rules",
-    title: "Rules are data, not code",
-    lead: {
-      d: "Every system is a set of files. Change a rule and every sheet at the table updates — no app update needed. Your own magic, your own conditions, a whole system of your own.",
-      m: "Change a rule and every sheet at the table updates. D&D 5e (the full SRD 5.1), PbtA and your own system.",
-    },
-    systems: [
-      { name: "D&D 5e · 2014", text: "the full SRD 5.1: 12 classes, levels 1–20, multiclassing, 319 spells" },
-      { name: "PbtA", text: "moves, tracks, harm and XP" },
-      { name: "Your system", text: "homebrew and house rules in the same files" },
-    ],
-    code: { label: "Aura of Protection", comment: "# one rule for all six saving throws" },
-    caption:
-      "A real rule from Lunet: the paladin's Aura of Protection. Fall unconscious and the bonus to saves goes away on its own — and the sheet shows why.",
-    table: [
-      {
-        title: "Table rulebook",
-        text: "Classes, races, gear and spells by chapter. The GM switches a rule off or replaces it, and players see exactly what changed.",
-      },
-      {
-        title: "Homebrew without code",
-        text: "Add items, feats and rules right in the book, test them on a character before saving, undo from the rules log.",
-      },
-    ],
-  },
-  masters: {
-    eyebrow: "For GMs",
-    title: "Session console: the whole table on one screen",
-    lead: {
-      d: "No more five open tabs, a music player and a chat on your phone. Party, handouts, music and the log sit side by side, and every action reaches players instantly.",
-      m: "Party, handouts, music and the log side by side — every action reaches players instantly.",
-    },
-    imageAlt: "GM console in Lunet",
-    features: {
-      party: {
-        title: "The party, live",
-        d: "Everyone's HP, AC and conditions — no more “how much do you have left?”. Damage or heal several characters at once, dice included: 2d8+3.",
-        m: "Everyone's HP and conditions; damage or heal several at once, dice included.",
-      },
-      show: {
-        title: "Show it in one tap",
-        d: "A map, a portrait or a clip — for everyone or for one player. Videos play in sync: when the GM pauses, everyone pauses.",
-        m: "A map or a clip for everyone at once; videos play in sync.",
-      },
-      sound: {
-        title: "Table sound",
-        d: "Music and ambience play in sync for everyone, effects fire with one button. Each player sets their own volume.",
-        m: "Music and ambience in sync, effects with one button.",
-      },
-      log: {
-        title: "Table log",
-        d: "Every roll and every GM change in one feed. Made a mistake? Undo it — and redo if you change your mind.",
-        m: "Every roll and every GM change. Undo, and redo if needed.",
-      },
-    } satisfies Record<string, Item>,
-  },
-  steps: {
-    eyebrow: "Get started",
-    title: "Three steps to your first session",
-    items: {
-      login: {
-        title: "Log in with Telegram",
-        d: "No passwords, no email: one tap in Telegram and you're in Lunet.",
-        m: "No passwords, no email.",
-      },
-      table: {
-        title: "Gather your table",
-        d: "The GM creates a campaign and invites players with a link. A player opens it and is already at the table.",
-        m: "The GM invites players with a link.",
-      },
-      character: {
-        title: "Create a character",
-        d: "Step by step through the system — race, class, ability scores — or bring one over from Long Story Short.",
-        m: "Step by step, or import from Long Story Short.",
-      },
-    } satisfies Record<string, Item>,
-  },
-  cta: {
-    title: "Get your table together this week",
-    text: "Character sheets, the GM console and the whole campaign — in the browser, nothing to install.",
-  },
-  footer: { tagline: "Character sheet & game table for TTRPGs" },
+export type Dictionary = {
+  meta: { title: string; description: string; ogLocale: string };
+  /** Every word the visitor sees; the drawing takes them from the page, there is no second copy. */
+  words: {
+    mark: string;
+    first: { line: string; login: string };
+    /** Five cloaks: ring, leaf, wave, flame, star. In each one or more things, one after another. */
+    acts: Thing[][];
+    /** Words drawn inside the fight and the vote, as the product says them. */
+    scene: { hero: string; foe: string; blade: string; hit: string; d: string; options: string[]; mine: string; decided: string };
+    end: { big: string; button: string; small: string; login: string };
+    /** Link to the other language, written in that language. */
+    language: string;
+  };
 };
 
-export type Dictionary = typeof en;
+const en: Dictionary = {
+  meta: {
+    title: "Lunet — tabletop role-playing games in your browser",
+    description:
+      "Build a hero step by step, open the link from your game master and play with friends in the browser, on a computer or a phone. Closed beta.",
+    ogLocale: "en_US",
+  },
+  words: {
+    mark: "The Lunet mark: five people in cloaks around the moon, seen from above",
+    first: { line: "Tabletop role-playing games in your browser", login: "Log in" },
+    acts: [
+      [
+        {
+          big: "Build a hero and the sheet does the math",
+          small: "Race, class and skills come one step at a time, with hints. Tap any number on the sheet to see what it is made of.",
+          alt: "A hero sheet on a phone. Next to it, one of the numbers is opened to show what it is made of.",
+        },
+      ],
+      [
+        {
+          big: "Invent a sword and take it into the fight",
+          small: "It needs a picture, its damage and a few words from you. Spells work the same way, and there is no code to write.",
+          alt: "The card of a sword invented by a player: picture, name, description and damage.",
+        },
+      ],
+      [
+        {
+          big: "Pictures and music reach everyone at once",
+          small: "One person runs the game: the game master. They send you a link and you are at the table, on a computer or a phone.",
+          alt: "The game table on a computer and on a phone, both showing the same picture.",
+        },
+        {
+          big: "A letter can be for your eyes only",
+          small: "Nobody else will see it. Tell them or keep quiet, that is up to you.",
+          alt: "The computer shows everyone the same picture, the phone shows a letter marked “only you”.",
+        },
+        {
+          big: "Heroes keep talking between games",
+          small: "Write as your hero or as yourself. The story and the small talk never get mixed up.",
+          alt: "A chat of two heroes: lines in their own voices and one line out of character.",
+        },
+      ],
+      [
+        {
+          big: "In a fight you can see who hit whom",
+          small: "Dice roll right on the table and damage is taken off for you. You choose who to hit, and with what.",
+          alt: "A fight at the table: the hero has hit a mercenary, whose health has dropped.",
+        },
+        {
+          big: "The party votes on where to go next",
+          small: "The game master asks, everyone gets cards to choose from. If the votes are tied, a die decides.",
+          alt: "The question “Where do we go?” and three cards with places. Portraits of those who voted sit on them, the die has decided.",
+        },
+      ],
+      [
+        {
+          big: "The game master keeps the whole world in one atlas",
+          small: "Places, people, maps with pins and notes. Texts from Obsidian, Google Docs and Word paste in as they are.",
+          alt: "The atlas: a wall of records with pictures, one of them opens into a map with pins.",
+        },
+        {
+          big: "The evening is laid out in scenes",
+          small: "Each has its own picture, music and the people you meet there. Arrows hint at where the story may turn.",
+          alt: "The plan of an evening: scenes with pictures, connected by arrows.",
+        },
+        {
+          big: "Before the game they see it through a player's eyes",
+          small: "Exactly what each player will see and hear. Two players' screens can stand side by side.",
+          alt: "The screens of two players side by side: one has the common picture, the other a letter just for her.",
+        },
+        {
+          big: "The tavern burned down, and the atlas shows it burnt",
+          small: "States are prepared in advance: a stranger turns out to be a baron, a hero gets a scar. Reveal them to everyone or to one player, and the old one is kept under “Before”.",
+          alt: "Three records of the atlas before and after: the tavern has burned down, the Stranger is a baron, the heroine has a scar. Below, the path of the record and “Who knows what”.",
+        },
+        {
+          big: "And any scene starts with one press",
+          small: "The players went the wrong way, so another scene opens: a new picture and new music for everyone.",
+          alt: "The scene with the temple ruins comes on in the plan and takes the whole table.",
+        },
+        {
+          big: "Also for the game master",
+          small: "Anyone in your group can run a game.",
+          list: [
+            "Secret votes",
+            "Blind rolls",
+            "Damage to several at once",
+            "Letters and finds",
+            "House rules",
+            "A calendar for your world",
+            "A chronicle of past games",
+            "A timer for decisions",
+          ],
+        },
+      ],
+    ],
+    scene: {
+      hero: "Bruna",
+      foe: "Mercenary",
+      blade: "Blade of the Pillar",
+      hit: "hit",
+      d: "d",
+      options: ["to the temple ruins", "back to the tavern", "ask Mira about it"],
+      mine: "your vote",
+      decided: "the die decided",
+    },
+    end: {
+      big: "There is a seat here for you",
+      button: "Get an invite",
+      small: "The beta is closed for now. Invites are given out in our Telegram channel, in Russian.",
+      login: "I have an invite",
+    },
+    language: "Русский",
+  },
+};
 
 export default en;

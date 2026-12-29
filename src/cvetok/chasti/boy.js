@@ -1,0 +1,63 @@
+// ─── a blow ────────────────────────────────────────────────────────────────
+// The fight of the product by its own numbers (strikes/numbers.ts, strikes/stage.ts, fight/times.ts): the die of the attack, the die of the damage, the
+// number goes to the one who strikes, he steps up, swings, the blade touches after 52 ms, the picture is cut, the hits go down. Lengths are its points: a square in front is 104 wide.
+// The dice go 1.6 times quicker, as the product itself hurries blows that follow one another; the blow keeps its own time.
+const BLOW = { wait: 0.3, hurry: 1.6, toss: 900, reveal: 1490, shown: 2290, next: 2840, start2: 2990, toss2: 3782, reveal2: 4195, shown2: 4915, fly: 5265, land: 5765 };
+const HIT0 = BLOW.wait + (BLOW.land - 40) / 1000 / BLOW.hurry, FIGHT_LEN = HIT0 + 1.15;
+const WHO = [510, 388], FOE = [510, 117], FRONT = 104, DICE_AT = [510, 256];
+const SWORD = [['M36 3 25 24 24 168H48L47 24Z', '#141920'], ['M36 7 27.5 25 26.5 168H36Z', '#f1f4f7'], ['M36 7 44.5 25 45.5 168H36Z', '#94a1b1'], ['M36 34 33 44 33 150H36Z', '#c4ccd6'], ['M36 34 39 44 39 150H36Z', '#6f7d8e'], ['M6 166c8 5 16 4 30 4s22 1 30-4l2 9c-8 6-18 7-32 7S12 181 4 175Z', '#141920'], ['M8 169c8 4 16 4 28 4v7c-13 0-22-1-30-5Z', '#d9ab5c'], ['M64 169c-8 4-16 4-28 4v7c13 0 22-1 30-5Z', '#8a6229'], ['M30 180h12l-1.5 46h-9Z', '#141920'], ['M31.5 181H36v44h-3.3Z', '#7b5238'], ['M36 181h4.5l-1.2 44H36Z', '#4e3222'], ['M36 224a10 10 0 1 0 .01 0Z', '#141920'], ['M36 226a8 8 0 0 0 0 16Z', '#d9ab5c'], ['M36 226a8 8 0 0 1 0 16Z', '#8a6229']];
+let blade = null; const attackDie = castDie(20, 19, 11), damageDie = castDie(8, 8, 23), splinters = Array.from({ length: 9 }, (_, i) => { const r = chance(5); return { a: ((i + 0.5) / 9 - 0.5) * 1.9 + (r(i) - 0.5) * 0.3, v: 90 * (0.45 + r(i + 20) * 0.75), l: 8 + r(i + 40) * 14, w: 1.6 + r(i + 60) * 2.2, ms: 200 + r(i + 80) * 170 }; });
+
+function drawSword(turn) { // in the hand beside the square; it turns about the grip
+  if (!blade) blade = SWORD.map(([d, c]) => [new Path2D(d), c]); const k = 46 / 72; ctx.save(); ctx.translate(40, -39); ctx.rotate(turn * Math.PI / 180); ctx.scale(k, k); ctx.translate(-36, -250 * 0.82);
+  ctx.save(); ctx.translate(Math.sin(turn * Math.PI / 180) * 4, 5); ctx.fillStyle = 'rgba(0,0,0,.38)'; ctx.fill(blade[0][0]); ctx.fill(blade[5][0]); ctx.restore(); for (const [p, c] of blade) { ctx.fillStyle = c; ctx.fill(p); } ctx.strokeStyle = '#2a1a11'; ctx.lineWidth = 2; ctx.beginPath(); for (const [x, y] of [[31, 190], [31, 200], [31.5, 210]]) { ctx.moveTo(x, y); ctx.lineTo(x + 9.5, y + 4); } ctx.stroke(); ctx.restore();
+}
+function square(pr, pose, ring, over) { // a portrait as it stands: over(half) draws on it
+  const h = FRONT / 2, r = 17.3; ctx.save(); ctx.translate(pose.x, pose.y); ctx.rotate(pose.r * Math.PI / 180);
+  ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.roundRect(-h - 3, -h + 4, FRONT + 6, FRONT + 6, r + 3); ctx.fill(); ctx.fillStyle = ring; ctx.beginPath(); ctx.roundRect(-h - 2.5, -h - 2.5, FRONT + 5, FRONT + 5, r + 2.5); ctx.fill();
+  const face = (dx = 0, dy = 0) => blit(pr, -h + dx, -h + dy, FRONT, FRONT); ctx.save(); ctx.beginPath(); ctx.roundRect(-h, -h, FRONT, FRONT, r); ctx.clip(); ctx.fillStyle = INK.surface3; ctx.fillRect(-h, -h, FRONT, FRONT); over ? over(h, face) : face(); ctx.restore(); return () => ctx.restore();
+}
+function plateOf(name, bar, hits, max, pose) { // beside the square in front: the name, the bar, the hits
+  const x = pose.x + FRONT / 2 + 12, y = pose.y, dark = (f) => { ctx.save(); ctx.globalAlpha *= 0.75; f(0.6, 1.2, '#000'); ctx.restore(); f(0, 0); };
+  dark((dx, dy, c) => text(name, x + dx, y - 12 + dy, 15, 600, c || INK.text)); ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.beginPath(); ctx.roundRect(x, y - 3, 112, 6, 3); ctx.fill(); ctx.fillStyle = INK.good; ctx.beginPath(); ctx.roundRect(x, y - 3, 112 * clamp(bar / max, 0, 1), 6, 3); ctx.fill();
+  const n = String(hits); dark((dx, dy, c) => { figures('num', n, x + dx, y + 19 + dy, 12, c || INK.text, false); figures('num', ' / ' + max, x + n.length * 7.2 + dx, y + 19 + dy, 12, c || INK.text2, false); });
+}
+function card(D, hand) { // the throw: a card out of the die, a bar while the second one rolls, the sum, and away to the one who struck
+  const own = ctx.globalAlpha, B = BLOW, W = SCENE(), z = 0.92; if (D <= 0 || D >= B.land) return; const k = part(D, B.reveal, B.shown), up = smooth(B.next, B.next + 400, D), k2 = part(D, B.reveal2, B.shown2), down = smooth(0, 0.62, k2), q = part(D, B.fly, B.land), go = bezier(0.5, -0.1, 0.2, 1)(q), fold = smooth(0.02, 0.44, q), [mx, my] = DICE_AT;
+  throwDie(attackDie, part(D, 0, B.toss), smooth(0, 0.55, k), smooth(B.toss - 60, B.toss + 120, D), hand, [mx, my], 52, 0.8); if (k <= 0) return;
+  const title = `${W.hero} · ${W.blade}`; ctx.font = '600 14px Onest, sans-serif'; const tw = ctx.measureText(title).width, grow = backOut(part(k, 0, 0.82), 1.1), barY = my - 88, w1 = tw + 74, bw = 176, cw = Math.max(w1, 236);
+  let w = lerp(lerp(lerp(78, w1, grow), bw, up), cw, down), h = lerp(lerp(lerp(78, 168, grow), 40, up), 150, backOut(part(k2, 0, 0.72), 0.9)), x = mx, y = lerp(lerp(my, barY, up), my, down), r = lerp(lerp(24, 20, up), 24, down);
+  const c1 = [mx + (hand[0] - mx) * 0.22 - 70, Math.min(my, hand[1] + 60) - 30], c2 = [hand[0] - 60, lerp(my, hand[1], 0.45)], P = (e) => [0, 1].map((i) => (1 - e) ** 3 * [mx, my][i] + 3 * e * (1 - e) ** 2 * c1[i] + 3 * e * e * (1 - e) * c2[i] + e ** 3 * hand[i]); // by an arc into his picture
+  if (q > 0) { [x, y] = P(go); w = lerp(w, 112, fold); h = lerp(h, 40, fold); r = lerp(r, 20, fold);
+    ctx.save(); ctx.globalAlpha = own * 0.6 * smooth(0.08, 0.32, q) * (1 - smooth(0.7, 1, q)); ctx.lineCap = 'round'; for (let i = 1; i <= 14; i++) { const a = P(bezier(0.5, -0.1, 0.2, 1)(part(D - 230 * (1 - (i - 1) / 14), B.fly, B.land))), b = P(bezier(0.5, -0.1, 0.2, 1)(part(D - 230 * (1 - i / 14), B.fly, B.land))); ctx.strokeStyle = `rgba(255,106,61,${i / 14})`; ctx.lineWidth = 17 * (i / 14) ** 1.3; ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke(); } ctx.restore(); }
+  const gone = 1 - part(q, 0.84, 1), s = q > 0 ? lerp(1, 0.6, part(q, 0.6, 1)) : 1; ctx.save(); ctx.translate(x, y); ctx.scale(s * z / 0.92, s * z / 0.92); ctx.globalAlpha = own * smooth(0, 0.22, k) * gone;
+  ctx.fillStyle = 'rgba(0,0,0,.34)'; ctx.beginPath(); ctx.roundRect(-w / 2 - 3, -h / 2 + 5, w + 6, h + 6, r + 3); ctx.fill(); ctx.fillStyle = q > 0 ? INK.accent : INK.edge; ctx.beginPath(); ctx.roundRect(-w / 2 - 1.2, -h / 2 - 1.2, w + 2.4, h + 2.4, r + 1.2); ctx.fill(); ctx.fillStyle = INK.surface; ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h, r); ctx.fill();
+  const one = (a, f) => { if (a <= 0) return; ctx.save(); ctx.globalAlpha *= clamp(a, 0, 1); f(); ctx.restore(); }, mixed = (a, b, c, d) => lerp(lerp(lerp(a, b, up), c, down), d, fold), faceR = mixed(15, 13, 15, 13), faceX = mixed(-tw / 2 - 4, -bw / 2 + 21, -tw / 2 - 4, -36), headY = mixed(-59, 0, -50, 0);
+  one(part(k, 0.1, 0.5), () => { ctx.save(); ctx.beginPath(); ctx.arc(faceX, headY, faceR, 0, TAU); ctx.clip(); blit(W.heroPic, faceX - faceR, headY - faceR, 2 * faceR, 2 * faceR); ctx.restore(); });
+  one(part(k, 0.2, 0.6) * (1 - part(up, 0, 0.4) + part(down, 0.9, 1)) * (1 - part(q, 0, 0.16)), () => text(title, faceX + faceR + 8, headY + 5, 14, 600, INK.text));
+  one(part(k, 0.65, 0.9) * (1 - part(k2, 0, 0.16)), () => text(W.hit, mixed(0, 50, 50, 0), mixed(-24, 6, 6, 0), 16, 600, INK.good, 'center'));
+  const pop = part(k, 0.1, 0.72), sum = Math.round(lerp(19, 27, smooth(0.3, 0.8, k))); one(part(k, 0.08, 0.26), () => figures('big', String(sum), mixed(0, -20, -42, -6), mixed(46, 9, 34, 6), lerp(0.36, 1, backOut(pop, 1.5)) * mixed(92, 28, 62, 17), INK.text));
+  one(part(k, 0.6, 1) * (1 - part(up, 0, 0.35)), () => figures('num', W.d + '20+8', 0, 69, 13, INK.text2));
+  if (k2 > 0) { one(part(k2, 0.45, 0.8), () => arrow(lerp(2, 14, fold), lerp(16, 0, fold), lerp(24, 11, fold), INK.text2)); one(part(k2, 0.08, 0.26), () => figures('big', String(Math.round(lerp(8, 13, smooth(0.3, 0.8, k2)))), lerp(46, 36, fold), lerp(34, 6, fold), lerp(0.36, 1, backOut(part(k2, 0.1, 0.72), 1.5)) * lerp(62, 17, fold), INK.text)); one(part(k2, 0.6, 1) * (1 - part(q, 0, 0.16)), () => figures('num', `1${W.d}8+5`, 0, 60, 13, INK.text2)); }
+  ctx.restore(); if (D > B.start2 && k2 < 1) throwDie(damageDie, part(D, B.start2, B.toss2), smooth(0, 0.55, k2), smooth(B.toss2 - 60, B.toss2 + 120, D), hand, [mx, my + 11], 46, 0.72);
+}
+let SCENE = () => ({});
+function drawFight(L, t) { // t in seconds of the event; at the end both stand in front, the hits are what they have become
+  const own = ctx.globalAlpha, W = L.scene, ms = (t - HIT0) * 1000, D = (t - BLOW.wait) * 1000 * BLOW.hurry; SCENE = () => W;
+  const A = { x: along(ms, [[0, WHO[0]], [150, WHO[0]], [360, 510, NEAR], [480, 502, SWING], [782, 502], [1082, WHO[0], INOUT]]), y: along(ms, [[0, WHO[1]], [150, WHO[1] + 16, OUT], [360, 255, NEAR], [782, 255], [1082, WHO[1], INOUT]]), r: along(ms, [[0, 0], [150, -9, OUT], [360, -11, NEAR], [480, 12, SWING], [782, 12], [1082, 0, INOUT]]) };
+  const F = { x: along(ms, [[472, FOE[0]], [572, FOE[0] - 24, OUT], [872, FOE[0], INOUT]]), y: along(ms, [[472, FOE[1]], [572, FOE[1] - 12, OUT], [872, FOE[1], INOUT]]), r: along(ms, [[472, 0], [572, -8, OUT], [872, 0, INOUT]]) }, hit = ms - 412;
+  const turn = along(ms, [[0, 38], [190, 128, OUT], [360, 128], [480, -112, SWING], [782, -112], [1082, 38, INOUT]]), left = hit < 0 ? 22 : lerp(22, 9, OUT(part(hit, 0, 450)));
+  const drawn = square(W.foePic, F, INK.accent, (h, face) => {
+    if (hit > 0 && hit < 420) { const c = hit / 420, m = along(c, [[0, 0], [0.2, 1, out3], [0.45, 0.8], [1, 0]]), dx = Math.cos(-26 * Math.PI / 180) * 11 * m, dy = Math.sin(-26 * Math.PI / 180) * 11 * m, e = Math.tan(-26 * Math.PI / 180) * h; // the picture is cut and its halves part
+      ctx.fillStyle = '#0B0D11'; ctx.fillRect(-h, -h, 2 * h, 2 * h); for (const s of [1, -1]) { ctx.save(); ctx.translate(dx * s, dy * s); ctx.beginPath(); ctx.moveTo(-h, -e); ctx.lineTo(h, e); ctx.lineTo(h, -h * s); ctx.lineTo(-h, -h * s); ctx.closePath(); ctx.clip(); face(); ctx.restore(); }
+      const line = 1 - part(hit, 105, 300); if (line > 0) { ctx.save(); ctx.globalAlpha = own * line; ctx.rotate(-26 * Math.PI / 180); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(-h * 1.4, 0); ctx.lineTo(0, -3); ctx.lineTo(h * 1.4, 0); ctx.lineTo(0, 3); ctx.closePath(); ctx.fill(); ctx.restore(); }
+      const flash = 1 - part(hit, 0, 190); if (flash > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = own * flash; face(); ctx.restore(); }
+    } else face();
+  }); drawn(); plateOf(W.foe, left, hit < 0 ? 22 : 9, 22, { x: FOE[0], y: FOE[1] });
+  const his = square(W.heroPic, A, INK.warn); ctx.save(); ctx.scale(FRONT / 84, FRONT / 84); drawSword(turn); ctx.restore(); his(); plateOf(W.hero, 47, 47, 55, { x: WHO[0], y: WHO[1] });
+  if (ms > 360 && ms < 650) { const T = ms - 360, lead = smooth(0, 1, part(T, 0, 120)), tail = smooth(0, 1, part(T, 66, 290)), rad = (d) => -Math.PI / 2 + d * 0.9 * Math.PI / 180, a0 = rad(128), a1 = rad(-112), g = (i) => a0 + (a1 - a0) * (tail + (lead - tail) * i / 28); ctx.save(); ctx.translate(510, 245); // the way the blade went
+    for (const [wide, colour, alpha] of [[30, '#96acc4', 0.5], [13, '#f4f8fc', 0.95]]) { ctx.beginPath(); for (let i = 0; i <= 28; i++) ctx.lineTo(Math.cos(g(i)) * 172, Math.sin(g(i)) * 172); for (let i = 28; i >= 0; i--) { const d = wide * Math.sin(Math.PI * Math.min(1, (i / 28) ** 0.8 * 0.96 + 0.04)); ctx.lineTo(Math.cos(g(i)) * (172 - d), Math.sin(g(i)) * (172 - d)); } ctx.closePath(); ctx.globalAlpha = own * alpha; ctx.fillStyle = colour; ctx.fill(); } ctx.restore(); }
+  if (hit > 0 && hit < 380) for (const p of splinters) { const k = hit / p.ms; if (k >= 1) continue; const a = -Math.PI / 2 - 0.9 + p.a, d = p.v * (1 - (1 - k) ** 2.4), l = p.l * (1 - k); ctx.save(); ctx.translate(FOE[0] - 46 + Math.cos(a) * d, FOE[1] + 30 + Math.sin(a) * d); ctx.rotate(a); ctx.globalAlpha = own * (1 - k * k); ctx.fillStyle = '#f4f8fc'; ctx.beginPath(); ctx.moveTo(l, 0); ctx.lineTo(0, p.w); ctx.lineTo(-l * 1.6, 0); ctx.lineTo(0, -p.w); ctx.closePath(); ctx.fill(); ctx.restore(); }
+  card(D, [A.x, A.y]);
+  if (hit > 0) { const e = OUT(part(hit, 0, 154)); ctx.save(); ctx.globalAlpha = own * e; const x = FOE[0] - FRONT / 2 - 17, y = FOE[1], s = lerp(1.5, 1, e); ctx.translate(x, y); ctx.scale(s, s); ctx.globalAlpha *= 0.8; text('−13', 1, 16.5, 42, 700, '#000', 'right'); ctx.globalAlpha = own * e; text('−13', 0, 15, 42, 700, '#fff', 'right'); ctx.restore(); }
+}

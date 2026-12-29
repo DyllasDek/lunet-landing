@@ -41,6 +41,6 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Skip Next internals, static images and any file with an extension (icon, sitemap, robots).
-  matcher: ["/((?!_next|images|.*\\..*).*)"],
+  // Skip Next internals and any file with an extension (the flower, icons, sitemap, robots).
+  matcher: ["/((?!_next|.*\\..*).*)"],
 };

@@ -1,58 +1,55 @@
-@import "tailwindcss";
+/* Страница. Без скрипта она просто читается сверху вниз; со скриптом (класс zhivo) её рисует цветок, а здесь остаются ссылки и слова конца. */
+html{background:#0E1014;color:#ECEEF1;overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
+body{margin:0;font-family:Onest,system-ui,sans-serif;overflow-x:hidden}
+h1,h2,p{margin:0}
+a{color:inherit;-webkit-tap-highlight-color:transparent}
+a:focus-visible{outline:3px solid #ECEEF1;outline-offset:4px}
+#mesto{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;border-radius:99px;background:#ECEEF1;color:#0E1014;font-weight:600;letter-spacing:-.01em;text-decoration:none}
+#mesto:focus-visible{outline-color:#A08FFF;outline-offset:5px}
 
-@theme {
-  --color-bg: #0e1014;
-  --color-bg-2: #15181d;
-  --color-surface: #1b1f26;
-  --color-raised: #242932;
-  --color-line: #262b34;
-  --color-line-strong: #373e4a;
-  --color-fg: #eceef1;
-  --color-fg-2: #a1a8b4;
-  --color-fg-3: #7d8492;
-  --color-accent: #ff6a3d;
-  --color-accent-ink: #1a0b05;
-  --color-violet: #a08fff;
-  --color-paper: #f3f1ec;
-  --color-paper-ink: #16181c;
-  --color-paper-fg-2: #575c66;
-  --color-paper-accent: #d4461a;
-  --color-paper-line: #c8c1b3;
+html:not(.zhivo) #polotno{height:min(60vw,22rem);margin:3rem 0 1rem;background:url(/icon.svg) center/contain no-repeat}
+html:not(.zhivo) #doroga{display:grid;gap:3.5rem;max-width:36rem;margin:0 auto;padding:0 1.5rem 5rem;font-size:1.125rem;line-height:1.45}
+html:not(.zhivo) h1{font-size:3.5rem;line-height:1.1}
+html:not(.zhivo) h2{margin-bottom:.8rem;font-size:2rem;line-height:1.1;letter-spacing:-.02em}
+html:not(.zhivo) .akt{display:grid;gap:3.5rem}
+html:not(.zhivo) ul{margin:0 0 .8rem;padding-left:1.1rem}
+html:not(.zhivo) nav{display:flex;gap:1.5rem;margin-top:1rem}
+html:not(.zhivo) .snimok{margin-top:.8rem;opacity:.7}
+html:not(.zhivo) #mesto{margin:.4rem 0 1.2rem;padding:.9rem 1.6rem}
 
-  --font-display: var(--font-alegreya), Georgia, serif;
-  --font-sans: var(--font-onest), system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
-}
-
-html {
-  color-scheme: dark;
-  scroll-padding-top: 24px;
-}
-
-body {
-  background-color: var(--color-bg);
-  color: var(--color-fg);
-  font-family: var(--font-sans);
-}
-
-/* 20px gutter on phones; on desktop content stays 1312px wide like the 1440 design */
-@utility px-page {
-  padding-inline: 20px;
-  @media (width >= 64rem) {
-    padding-inline: max(64px, calc((100% - 1312px) / 2));
-  }
-}
-
-.eq-bar {
-  transform-origin: bottom;
-  animation: eq 1.1s ease-in-out infinite alternate;
-}
-
-@keyframes eq {
-  from { transform: scaleY(1); }
-  to { transform: scaleY(0.35); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .eq-bar { animation: none; }
-}
+.zhivo #polotno{position:fixed;left:0;top:0;width:100%;height:100vh;height:100lvh;overflow:hidden;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.zhivo #polotno canvas{position:absolute;left:0;top:0;display:block}
+.zhivo #polotno.mozhno{cursor:grab}
+.zhivo.v-ruke,.zhivo.v-ruke #polotno{cursor:grabbing!important}
+.zhivo #vidno{position:fixed;left:0;top:0;width:0;height:100vh;height:100svh;visibility:hidden}
+.zhivo #doroga{position:relative;pointer-events:none;height:1852vh;height:1852lvh}
+.zhivo #doroga a{pointer-events:auto}
+.zhivo h1,.zhivo #pervaya,.zhivo .akt{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.zhivo nav{display:flex}
+.zhivo nav a{font-weight:500;text-decoration:none}
+.zhivo nav a:hover{text-decoration:underline;text-underline-offset:.22em;text-decoration-thickness:1.5px}
+.zhivo #verh{position:absolute;right:calc(var(--m,39px) - 12px);top:calc(var(--m,39px) - 8px);font-size:var(--fs,18px);line-height:1.4}
+.zhivo #verh a{padding:8px 12px}
+.zhivo #verh.stolbik{flex-direction:column-reverse;align-items:flex-end}
+.zhivo #verh.stolbik a{padding:5px 12px}
+.zhivo #konec{position:absolute;left:0;width:100%;visibility:hidden}
+.zhivo #mesta{position:sticky;top:0;overflow:clip}
+.zhivo #mesta>*{opacity:0;pointer-events:none;will-change:opacity;transition:opacity .2s}
+.zhivo .prishlo #mesta>*{opacity:1;pointer-events:auto;transition:opacity .5s ease-out 1s}
+.zhivo .prishlo #mesta>#mesto{transition:opacity .25s ease-out 1.2s}
+.zhivo .prishlo #mesta>#melko{transition-delay:1.25s}
+.zhivo .sboku.prishlo #mesta>#krupno{transition-delay:1.2s}
+@media (prefers-reduced-motion:reduce){.zhivo #mesta>*{transition:none!important}}
+.zhivo #konec.gotov{visibility:visible}
+.zhivo #mesto{position:absolute}
+.zhivo #mesto::before{content:"";position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h);border-radius:38%}
+.zhivo #krupno,.zhivo #melko{position:absolute}
+.zhivo #krupno{font-weight:600;line-height:1.07;letter-spacing:-.025em;text-wrap:balance}
+.zhivo #melko p{font-weight:500;line-height:1.42;text-wrap:pretty;padding-top:.7em}
+.zhivo #melko nav{flex-wrap:wrap;gap:0 1.6em;margin-top:.8em}
+.tihaya{padding:6px 0;opacity:.72}
+.tihaya:hover,.tihaya:focus-visible{opacity:1}
+#iskra{position:fixed;left:0;top:0;width:1px;height:1px;opacity:.01;pointer-events:none;background:#0E1014}
+@media (pointer:coarse){.idyot #iskra{animation:iskra 1s linear infinite}}
+@keyframes iskra{to{transform:translateX(1px)}}
+#zamer{position:fixed;right:12px;bottom:10px;font:500 13px/1.4 Onest,sans-serif;color:#0E1014;background:#ECEEF1;padding:2px 8px}

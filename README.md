@@ -1,36 +1,18 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# lunet.one
 
-## Getting Started
-
-First, run the development server:
+Страница Lunet: знак из пятерых в плащах вокруг луны, который крутится, раскрывается и показывает, что внутри. Next.js 16, две страницы: `/ru` и `/en`.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+yarn install
+yarn dev      # http://localhost:3000
+yarn build && yarn start
+yarn lint
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- **Слова** лежат в `src/dictionaries/ru.ts` и `en.ts`, больше нигде: страница отдаёт их разметкой, рисунок берёт оттуда же. Без скрипта страница читается как обычный текст.
+- **Цветок** лежит в `src/cvetok/`. `chasti/` — части рисунка: `stranica.js` работает на странице, остальные в отдельном потоке. `snimki/` — готовые снимки интерфейса на двух языках в трёх размерах, `kartochki/` — картинки для ссылок, `shrift/` — Onest (лицензия OFL рядом).
+- **`src/cvetok/sobrat.mjs`** перед каждым `dev` и `build` складывает цветок в `public/cvetok/` и пишет список `faily.json`. Оба в git не лежат. Нужен только Node. В именах файлов отпечаток содержимого, поэтому они хранятся в кэше год.
+- Вся страница одним файлом: `yarn cvetok файл.html ru`. Нужен Node, который сам читает `.ts` (22.18 и новее).
+- Адрес `#zamer` в конце ссылки показывает на странице цену кадра.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Высота дороги для прокрутки (`#doroga` в `src/app/globals.css`) стоит под длину пути, чтобы перезагрузка внизу вернула на то же место. Поменяли темп в `chasti/ekran.js` или вещи в `chasti/plashchi.js` — поправьте и её.
