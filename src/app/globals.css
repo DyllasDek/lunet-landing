@@ -56,6 +56,18 @@ html:not(.zhivo) #mesto{margin:.4rem 0 1.2rem;padding:.9rem 1.6rem}
 .zhivo #melko nav{flex-wrap:wrap;gap:0 1.6em;margin-top:.8em}
 .tihaya{padding:6px 0;opacity:.72}
 .tihaya:hover,.tihaya:focus-visible{opacity:1}
+/* Знак, что дальше есть ещё: на первом экране со словами, потом круглая стрелка, когда на экране всё доиграло. Зазор вокруг — цвета ткани, как у голов на плащах. */
+#dalee{display:none}
+.zhivo #dalee{position:fixed;left:0;top:0;z-index:2;display:flex;align-items:center;justify-content:center;gap:.6em;box-sizing:border-box;height:var(--dv,48px);min-width:var(--dv,48px);margin:0;padding:0;border:0;border-radius:99px;background:#ECEEF1;color:#0E1014;font:600 16px/1 Onest,sans-serif;letter-spacing:-.01em;white-space:nowrap;box-shadow:0 0 0 6px var(--zemlya,#0E1014);cursor:pointer;opacity:0;pointer-events:none;transform:scale(.55);transition:opacity .18s,transform .25s;-webkit-tap-highlight-color:transparent}
+.zhivo.telefon #dalee{position:absolute}
+.zhivo.zovet #dalee{opacity:1;pointer-events:auto;transform:none;transition:opacity .3s ease-out .15s,transform .5s cubic-bezier(.2,.9,.25,1.15) .15s}
+.zhivo #dalee.slovami{padding:0 1.1em 0 1.35em}
+.zhivo.zovet #dalee.slovami{transition-delay:1.1s}
+#dalee:not(.slovami) span,.telefon #dalee .mysh,html:not(.telefon) #dalee .palec{display:none}
+#dalee:focus-visible{outline:3px solid #A08FFF;outline-offset:8px}
+#dalee svg{animation:kivok 2.6s ease-in-out infinite}
+@keyframes kivok{0%,62%,100%{transform:none}76%{transform:translateY(4px)}88%{transform:translateY(-1px)}}
+@media (prefers-reduced-motion:reduce){.zhivo #dalee,.zhivo.zovet #dalee{transition:none}#dalee svg{animation:none}}
 #iskra{position:fixed;left:0;top:0;width:1px;height:1px;opacity:.01;pointer-events:none;background:#0E1014}
 @media (pointer:coarse){.idyot #iskra{animation:iskra 1s linear infinite}}
 @keyframes iskra{to{transform:translateX(1px)}}

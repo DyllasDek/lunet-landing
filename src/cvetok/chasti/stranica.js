@@ -26,6 +26,14 @@ const WORDS = {
   first: { line: text('pervaya') }, acts: parts.map((x) => [...x.querySelectorAll('.vesch')].map((v) => ({ big: v.querySelector('h2').textContent, small: v.querySelector('p').textContent, list: [...v.querySelectorAll('li')].map((l) => l.textContent) }))),
   end: { big: big.textContent, button: seat.textContent, small: low.querySelector('p').textContent },
 };
+// The sign that there is more. It comes when nothing happens on the screen any longer, and goes as soon as the page turns.
+const more = el('dalee');
+function call() {
+  const on = !!S && !!send && !goes && !plays && at < S.end; root.classList.toggle('zovet', on); if (!on) return;
+  const d = S.tall ? 46 : 50, side = Math.max(14, S.m * 0.6), words = at === 0; more.classList.toggle('slovami', words); more.style.setProperty('--dv', d + 'px');
+  more.style.left = (words ? (S.W - more.offsetWidth) / 2 : S.W - side - d) + 'px'; more.style.top = S.seen - side - d + 'px';
+}
+more.addEventListener('click', () => step(1));
 const stand = el('mesta'); let placed = null, last = false;
 // The words of the end stand still and appear in their places when the flower has made room for them. When, the flower says.
 const arrive = () => end.classList.toggle('prishlo', last);
@@ -48,7 +56,7 @@ for (const [name, on] of [['pointerenter', true], ['pointerleave', false], ['foc
 const PAUSE = 260; let at = 0, was = 0, way = 0, goes = false, after = 0, wished = null, mine = -1, idle = 0, finger = null, plays = false, hurryAt = 0, still = 0; const LOOK = 500; // the time to look at how it ended
 const note = 'lunet:' + location.pathname, noted = () => { const [n] = performance.getEntriesByType('navigation'); try { return n && n.type !== 'navigate' && +sessionStorage.getItem(note) || 0; } catch { return 0; } }; // only for coming back to the same page
 const settleScroll = () => { if (!S || goes || finger) return; if (strips) { try { sessionStorage.setItem(note, at); } catch {} if (window.scrollY && !zoomed()) window.scrollTo(0, 0); return; } mine = Math.round(at * S.H); if (Math.abs(window.scrollY - mine) > 1) window.scrollTo(0, mine); };
-function leave(n) { plays = false; hurryAt = still = 0; was = at; way = Math.sign(n - at); at = n; goes = true; root.classList.toggle('dalshe', at > 0); send({ k: 'go', n }); beat(); }
+function leave(n) { plays = false; root.classList.remove('zovet'); hurryAt = still = 0; was = at; way = Math.sign(n - at); at = n; goes = true; root.classList.toggle('dalshe', at > 0); send({ k: 'go', n }); beat(); }
 function step(d) { // returns whether it was heard
   if (!S || !send) return false;
   if (goes) { if (d === way) return false; [at, was, way] = [was, at, -way]; wished = null; root.classList.toggle('dalshe', at > 0); send({ k: 'back' }); return true; }
@@ -56,7 +64,7 @@ function step(d) { // returns whether it was heard
   if (d === way && t < after || at + d < 0 || at + d > S.end) return false; leave(at + d); return true;
 }
 function goTo(n) { n = Math.min(S.end, Math.max(0, n)); if (goes) wished = n; else if (n !== at) leave(n); else settleScroll(); } // far at once: the shortest way there
-function stands(n) { at = n; goes = false; after = performance.now() + PAUSE; root.classList.toggle('dalshe', at > 0); const w = wished; wished = null; if (w !== null && w !== n) leave(w); else settleScroll(); }
+function stands(n) { at = n; goes = false; after = performance.now() + PAUSE; root.classList.toggle('dalshe', at > 0); const w = wished; wished = null; if (w !== null && w !== n) leave(w); else { settleScroll(); setTimeout(call, 60); } }
 addEventListener('scroll', () => { // moved by somebody else: the bar at the side, a search on the page, a reader aloud
   if (strips) return settleScroll(); if (!S || Math.abs(window.scrollY - mine) < 2) return; clearTimeout(idle); idle = setTimeout(() => { if (Math.abs(window.scrollY - mine) >= 2) goTo(Math.round(window.scrollY / S.H)); }, 140);
 }, { passive: true });
@@ -107,6 +115,10 @@ addEventListener('pointermove', (e) => {
 });
 // A touch that neither moved nor lingered turns the page as well: further, and at the left edge back. A link stays a link.
 const TOUCH = { still: 10, short: 350, back: 0.3 };
+// A mouse that clicks and does not drag goes further as well.
+let press = null;
+addEventListener('pointerdown', (e) => { press = e.pointerType === 'mouse' && !e.button && alive() ? { x: e.screenX, y: e.screenY, t: e.timeStamp } : null; });
+addEventListener('pointerup', (e) => { const p = press; press = null; if (p && e.pointerType === 'mouse' && Math.hypot(e.screenX - p.x, e.screenY - p.y) < 6 && e.timeStamp - p.t < 400 && !(e.target.closest && e.target.closest('a,button'))) step(1); });
 function touched(e) {
   const f = finger; if (e.type !== 'pointerup' || f.off || f.way || f.turns || Math.hypot(e.screenX - f.x, e.screenY - f.y) > TOUCH.still || e.timeStamp - f.t > TOUCH.short || e.target.closest && e.target.closest('a,button')) return;
   step(at && e.clientX < root.clientWidth * TOUCH.back ? -1 : 1);
@@ -139,10 +151,10 @@ function hear(m) {
   if (m.k === 'go') { going = m.on; root.classList.toggle('idyot', going); if (going) beat(); }
   else if (m.k === 'grab') { grab = m; if (!m.can) table.classList.remove('mozhno'); }
   else if (m.k === 'free') drop();
-  else if (m.k === 'ground') { root.style.backgroundColor = document.body.style.backgroundColor = m.colour; theme.content = m.colour; }
-  else if (m.k === 'road') { S = m.S; if (!strips) road.style.height = m.h + 'px'; place(m); settleScroll(); }
+  else if (m.k === 'ground') { root.style.backgroundColor = document.body.style.backgroundColor = m.colour; theme.content = m.colour; root.style.setProperty('--zemlya', m.colour); }
+  else if (m.k === 'road') { S = m.S; if (!strips) road.style.height = m.h + 'px'; place(m); settleScroll(); call(); }
   else if (m.k === 'stoit') stands(m.n);
-  else if (m.k === 'igra') { if (plays && !m.on && !goes) still = performance.now() + LOOK; plays = m.on; hurryAt = 0; }
+  else if (m.k === 'igra') { if (plays && !m.on && !goes) still = performance.now() + LOOK; plays = m.on; hurryAt = 0; call(); }
   else if (m.k === 'want') { if (chef) chef.want(m); else early.push(m.key); }
   else if (m.k === 'finale') { last = m.on; arrive(); }
   else if (m.k === 'canvas') { const was = canvas; old.push(was); canvas = lay(m.size, m.ratio, 1.2); const cv = hand(canvas); send({ k: 'canvas', canvas: cv, size: m.size }, cv === canvas ? [] : [cv]); }
