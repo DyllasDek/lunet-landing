@@ -1,18 +1,20 @@
 // The page: it listens to the hand and to every gesture that means «further» or «back», paints the browser's own strips and keeps out of the drawing.
 (() => {
-const table = document.getElementById('polotno'), road = document.getElementById('doroga'), probe = document.getElementById('vidno'), root = document.documentElement;
+const table = document.getElementById('polotno'), road = document.getElementById('doroga'), probe = document.getElementById('vidno'), whole = document.getElementById('rost'), root = document.documentElement;
 const theme = document.querySelector('meta[name=theme-color]'), calm = matchMedia('(prefers-reduced-motion: reduce)');
 const base = performance.timeOrigin, webkit = /^Apple/.test(navigator.vendor), meter = location.hash.startsWith('#zamer');
-const strips = matchMedia('(pointer: coarse)').matches; // a phone keeps bars above and below the page, they take its colour
+// A phone keeps bars above and below the page, they take its colour. What is fixed Safari cuts off at the lower one, and lets the usual flow of a page go on under it:
+// so there nothing is fixed, the picture is longer than the window, and the page does not scroll at all; the stop is written down instead.
+const strips = matchMedia('(pointer: coarse)').matches; root.classList.toggle('telefon', strips);
 const el = (id) => document.getElementById(id), text = (id) => el(id).textContent;
 const FILES = JSON.parse(text('cvetok-faily')); // where everything lies: addresses on the site, the files themselves in the single page
 const bytes = async (url) => url.startsWith('data:') ? Uint8Array.from(atob(url.slice(url.indexOf(',') + 1)), (c) => c.charCodeAt(0)) : new Uint8Array(await (await fetch(url)).arrayBuffer());
-const size = () => ({ W: table.clientWidth, H: table.clientHeight, seen: probe.clientHeight || table.clientHeight, ratio: window.devicePixelRatio });
+const size = () => ({ W: table.clientWidth, H: whole.clientHeight || table.clientHeight, seen: probe.clientHeight || table.clientHeight, ratio: window.devicePixelRatio });
 
 let canvas = null, old = [];
 function lay(z, ratio, spare = 1) { // a canvas with the picture's own size, cut off by the window
   const c = document.createElement('canvas'), full = (side, most) => Math.round((z.W * z.H * ratio * ratio > 7e6 ? side : Math.max(side, Math.min(side * spare, most))) * ratio);
-  c.width = full(z.W, screen.width); c.height = full(z.H, screen.height); c.style.width = c.width / ratio + 'px'; c.style.height = c.height / ratio + 'px'; table.append(c); return c;
+  c.width = full(z.W, screen.width); c.height = strips ? Math.round(Math.max(z.H, table.clientHeight) * ratio) : full(z.H, screen.height); c.style.width = c.width / ratio + 'px'; c.style.height = c.height / ratio + 'px'; table.append(c); return c;
 }
 let send = null, grab = { can: false, C: [0, 0], r: 1 }, held = null, going = false, beating = 0, S = null, seen = {}, asked = 0;
 const waiting = new Map(), list = [];
@@ -34,7 +36,7 @@ function place(m) { // the link of the end stands right in the empty place
   const at = seat.offsetLeft; ['--x', '--y', '--w', '--h'].forEach((k, i) => seat.style.setProperty(k, e.hit[i] - (i === 0 ? at : i === 1 ? py - ph / 2 : 0) + 'px')); // the empty place itself answers as well
   set(big, { left: e.x + 'px', width: e.w + 'px', fontSize: e.big + 'px', top: (e.up || e.low) + 'px', transform: e.up ? 'translateY(-100%)' : 'none' });
   set(low, { left: e.x + 'px', width: e.w + 'px', fontSize: e.small + 'px', top: (e.up ? e.low : e.low + big.offsetHeight) + 'px' });
-  stopsAt.forEach((x, i) => { x.style.top = (i + 1) * z.H + 'px'; }); end.classList.add('gotov');
+  if (!strips) stopsAt.forEach((x, i) => { x.style.top = (i + 1) * z.H + 'px'; }); end.classList.add('gotov');
 }
 const guest = (on) => send && send({ k: 'guest', on });
 for (const [name, on] of [['pointerenter', true], ['pointerleave', false], ['focus', true], ['blur', false]]) seat.addEventListener(name, () => guest(on || seat.matches(':focus-visible')));
@@ -44,7 +46,8 @@ for (const [name, on] of [['pointerenter', true], ['pointerleave', false], ['foc
 // and not kept for later, and the next one is heard a moment after the page has come to rest. A gesture back in the middle turns the passage round.
 // The browser's own scroll only follows, when all is still (a scroll under a finger confuses the finger): it keeps the place for a reload, for the bar at the side and for those who listen to the page.
 const PAUSE = 260; let at = 0, was = 0, way = 0, goes = false, after = 0, wished = null, mine = -1, idle = 0, finger = null;
-const settleScroll = () => { if (!S || goes || finger) return; mine = Math.round(at * S.H); if (Math.abs(window.scrollY - mine) > 1) window.scrollTo(0, mine); };
+const note = 'lunet:' + location.pathname, noted = () => { const [n] = performance.getEntriesByType('navigation'); try { return n && n.type !== 'navigate' && +sessionStorage.getItem(note) || 0; } catch { return 0; } }; // only for coming back to the same page
+const settleScroll = () => { if (!S || goes || finger) return; if (strips) { try { sessionStorage.setItem(note, at); } catch {} if (window.scrollY && !zoomed()) window.scrollTo(0, 0); return; } mine = Math.round(at * S.H); if (Math.abs(window.scrollY - mine) > 1) window.scrollTo(0, mine); };
 function leave(n) { was = at; way = Math.sign(n - at); at = n; goes = true; root.classList.toggle('dalshe', at > 0); send({ k: 'go', n }); beat(); }
 function step(d) { // returns whether it was heard
   if (!S || !send) return false;
@@ -54,7 +57,7 @@ function step(d) { // returns whether it was heard
 function goTo(n) { n = Math.min(S.end, Math.max(0, n)); if (goes) wished = n; else if (n !== at) leave(n); else settleScroll(); } // far at once: the shortest way there
 function stands(n) { at = n; goes = false; after = performance.now() + PAUSE; root.classList.toggle('dalshe', at > 0); const w = wished; wished = null; if (w !== null && w !== n) leave(w); else settleScroll(); }
 addEventListener('scroll', () => { // moved by somebody else: the bar at the side, a search on the page, a reader aloud
-  if (!S || Math.abs(window.scrollY - mine) < 2) return; clearTimeout(idle); idle = setTimeout(() => { if (Math.abs(window.scrollY - mine) >= 2) goTo(Math.round(window.scrollY / S.H)); }, 140);
+  if (strips) return settleScroll(); if (!S || Math.abs(window.scrollY - mine) < 2) return; clearTimeout(idle); idle = setTimeout(() => { if (Math.abs(window.scrollY - mine) >= 2) goTo(Math.round(window.scrollY / S.H)); }, 140);
 }, { passive: true });
 const zoomed = () => !!window.visualViewport && window.visualViewport.scale > 1.04, alive = () => root.classList.contains('zhivo');
 if (window.visualViewport) window.visualViewport.addEventListener('resize', () => root.classList.toggle('lupa', zoomed())); // a page looked at through a glass is moved by the finger as any other
@@ -136,7 +139,7 @@ function hear(m) {
   else if (m.k === 'grab') { grab = m; if (!m.can) table.classList.remove('mozhno'); }
   else if (m.k === 'free') drop();
   else if (m.k === 'ground') { root.style.backgroundColor = document.body.style.backgroundColor = m.colour; theme.content = m.colour; }
-  else if (m.k === 'road') { S = m.S; road.style.height = m.h + 'px'; place(m); settleScroll(); }
+  else if (m.k === 'road') { S = m.S; if (!strips) road.style.height = m.h + 'px'; place(m); settleScroll(); }
   else if (m.k === 'stoit') stands(m.n);
   else if (m.k === 'want') { if (chef) chef.want(m); else early.push(m.key); }
   else if (m.k === 'finale') { last = m.on; arrive(); }
@@ -186,7 +189,7 @@ document.fonts.ready.then(() => placed && place(placed)); document.fonts.addEven
 const fresh = () => { const z = size(); return lay(z, Math.min(z.ratio || 1, 3, Math.sqrt(9e6 / (z.W * z.H)))); };
 const lines = { lines: FILES.lines, sizes: FILES.sizes, words: { ...WORDS, scene: FILES.scene } };
 let hand = (c) => c; // how a canvas is given away
-function begin(to, cv, over) { send = to; at = Math.round(window.scrollY / (table.clientHeight || 1)); root.classList.toggle('dalshe', at > 0); send({ k: 'begin', canvas: cv, size: size(), n: at, calm: calm.matches, hidden: document.hidden, meter }, over); if (meter) box(); setTimeout(() => openKitchen(api.engine === 'поток'), 0); }
+function begin(to, cv, over) { send = to; at = strips ? noted() : Math.round(window.scrollY / (whole.clientHeight || 1)); root.classList.toggle('dalshe', at > 0); send({ k: 'begin', canvas: cv, size: size(), n: at, calm: calm.matches, hidden: document.hidden, meter }, over); if (meter) box(); setTimeout(() => openKitchen(api.engine === 'поток'), 0); }
 const inline = el('cvetok-potok'), source = inline ? URL.createObjectURL(new Blob([inline.textContent], { type: 'text/javascript' })) : FILES.potok;
 async function here() { // no worker or no canvas for it: the same flower on the page itself
   if (!window.yadro) await new Promise((ok, no) => { const x = document.createElement('script'); x.src = source; x.onload = ok; x.onerror = no; document.head.append(x); });

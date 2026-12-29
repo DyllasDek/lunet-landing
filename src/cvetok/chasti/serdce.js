@@ -137,7 +137,8 @@ function renew(m) { // the new canvas is here; until its first frame the old one
 let gauged = false, dear = 0;
 function gauge(limit = 6) {
   if (gauged || !env.own || S.dpr <= 2) return; gauged = true; const was = [canvas, ctx], c = new OffscreenCanvas(canvas.width, canvas.height); canvas = c; ctx = c.getContext('2d', { alpha: false });
-  try { let t = 0; for (let i = 0; i < 4; i++) { if (i === 1) t = performance.now(); draw(); ctx.getImageData(0, 0, 1, 1); } dear = (performance.now() - t) / 3; } finally { [canvas, ctx] = was; c.width = 1; }
+  try { dear = 1e9; for (let i = 0; i < 10 && dear > limit * 0.6; i++) { const t = performance.now(); draw(); ctx.getImageData(0, 0, 1, 1); dear = Math.min(dear, performance.now() - t); } } // the best of ten: a card that was asleep is slow at first
+  finally { [canvas, ctx] = was; c.width = 1; }
   if (dear > limit) { dense = 2; resize({ W: S.W, H: S.H, seen: S.seen, ratio: 3 }); }
 }
 // Single moments, for looking and for measuring
@@ -149,6 +150,7 @@ const probe = {
   spun(w, secs = 2, stopped = 0) { probe.still(0); let a = spinStill(0, w, secs); if (stopped) { const n = Math.round(stopped * 60); for (let i = 0; i < n; i++) { for (const c of cloaks) { c.T0.set(c.T1); pose(c, a, 0, c.T1); } for (let s = 1; s <= 4; s++) { clock += 1 / 240; for (const c of cloaks) substep(c, s / 4, 1 / 240, 0); } } } restless = true; show(clockNow(), performance.now()); },
   draw() { show(clockNow(), performance.now()); },
   gauge(limit) { gauged = false; gauge(limit); return [+dear.toFixed(1), dense]; },
+  dear() { return [gauged, +dear.toFixed(1), dense, S.dpr]; },
   cost(n = 10) { const t = performance.now(); for (let i = 0; i < n; i++) { draw(); ctx.getImageData(0, 0, 1, 1); } return +((performance.now() - t) / n).toFixed(1); }, // with the graphics card waited for
   wake() { frozen = false; wake(); },
   guest(g) { guest.g = guest.want = g; },

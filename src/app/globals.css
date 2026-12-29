@@ -24,14 +24,15 @@ html:not(.zhivo) #mesto{margin:.4rem 0 1.2rem;padding:.9rem 1.6rem}
 .zhivo #polotno canvas{position:absolute;left:0;top:0;display:block}
 .zhivo #polotno.mozhno{cursor:grab}
 .zhivo.v-ruke,.zhivo.v-ruke #polotno{cursor:grabbing!important}
-.zhivo #vidno{position:fixed;left:0;top:0;width:0;height:100vh;height:100svh;visibility:hidden}
+.zhivo #vidno,.zhivo #rost{position:absolute;left:0;top:0;width:0;height:100vh;height:100svh;visibility:hidden}
+.zhivo #rost{height:100vh;height:100lvh}
 .zhivo #doroga{position:relative;pointer-events:none;height:1500vh;height:1500lvh}
 .zhivo #doroga a{pointer-events:auto}
 .zhivo h1,.zhivo #pervaya,.zhivo .vesch{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .zhivo nav{display:flex}
 .zhivo nav a{font-weight:500;text-decoration:none}
 .zhivo nav a:hover{text-decoration:underline;text-underline-offset:.22em;text-decoration-thickness:1.5px}
-.zhivo #verh{position:fixed;transition:transform .5s cubic-bezier(.3,0,.4,1),opacity .4s;right:calc(var(--m,39px) - 12px);top:calc(var(--m,39px) - 8px);font-size:var(--fs,18px);line-height:1.4}
+.zhivo #verh{position:fixed;transition:transform .8s cubic-bezier(.3,0,.4,1),opacity .6s;right:calc(var(--m,39px) - 12px);top:calc(var(--m,39px) - 8px);font-size:var(--fs,18px);line-height:1.4}
 .zhivo.dalshe #verh{opacity:0;pointer-events:none;transform:translateY(-45vh);transition-timing-function:cubic-bezier(.6,0,.8,.6)}
 .zhivo.dalshe #verh a{pointer-events:none}
 .zhivo #verh a{padding:8px 12px}
@@ -58,4 +59,8 @@ html:not(.zhivo) #mesto{margin:.4rem 0 1.2rem;padding:.9rem 1.6rem}
 #iskra{position:fixed;left:0;top:0;width:1px;height:1px;opacity:.01;pointer-events:none;background:#0E1014}
 @media (pointer:coarse){.idyot #iskra{animation:iskra 1s linear infinite}}
 @keyframes iskra{to{transform:translateX(1px)}}
+/* На телефоне страница не прокручивается и ничего не закреплено: иначе Safari обрезает рисунок над своей нижней панелью. */
+.zhivo.telefon #polotno{position:absolute;height:112vh;height:calc(100lvh + 12vh)}
+.zhivo.telefon #doroga{position:absolute;left:0;top:0;width:100%;height:100vh;height:100lvh}
+.zhivo.telefon #verh,.zhivo.telefon #konec,.zhivo.telefon #iskra{position:absolute}
 #zamer{position:fixed;right:12px;bottom:10px;font:500 13px/1.4 Onest,sans-serif;color:#0E1014;background:#ECEEF1;padding:2px 8px}
